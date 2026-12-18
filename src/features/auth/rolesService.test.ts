@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { hasRole, matchesQuery, matchesRole, roleLabel, type ManagedUserRow } from './rolesService'
+
+vi.mock('../../lib/supabase', () => ({ supabase: {} }))
 
 const u = (displayName: string, roles: ManagedUserRow['roles'], id = 'aaaabbbb-1111'): ManagedUserRow => ({
   id,

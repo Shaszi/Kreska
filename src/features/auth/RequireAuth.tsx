@@ -14,7 +14,7 @@ export function RequireAuth() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex min-h-12 items-center rounded-full bg-accent px-[22px] font-bold text-on-accent transition hover:bg-accent-strong"
+          className="inline-flex min-h-12 items-center btn-primary px-[22px] "
         >
           Odśwież stronę
         </button>

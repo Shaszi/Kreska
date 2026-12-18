@@ -23,7 +23,7 @@ export function RequireRole({ role }: { role: Role }) {
         </p>
         <Link
           to="/app"
-          className="mt-2 inline-flex min-h-12 items-center rounded-full bg-accent px-[22px] font-bold text-on-accent transition hover:bg-accent-strong"
+          className="mt-2 inline-flex min-h-12 items-center btn-primary px-[22px] "
         >
           Wróć na start
         </Link>

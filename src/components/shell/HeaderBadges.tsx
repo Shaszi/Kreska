@@ -10,7 +10,7 @@ function initials(label: string): string {
 export function UserAvatar({ name, size = 'h-9 w-9 text-sm' }: { name: string; size?: string }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-full bg-cyan font-bold text-on-accent ${size}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-accent font-display font-bold text-on-accent ${size}`}
       title={name}
       aria-hidden
     >
@@ -19,19 +19,13 @@ export function UserAvatar({ name, size = 'h-9 w-9 text-sm' }: { name: string; s
   )
 }
 
-/**
- * Odznaka serii w pasku — w projekcie jest widoczna na każdym ekranie.
- *
- * shortcut: osobna instancja useProgress, więc na Starcie i Postępie dane lecą dwa razy.
- * Przenieść do wspólnego kontekstu albo cache zapytań, gdy dojdzie trzeci konsument.
- */
 export function StreakChip() {
   const { streaks, isLoading } = useProgress()
   if (isLoading || streaks.current === 0) return null
 
   return (
     <span
-      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[rgb(255_154_61_/_0.14)] px-3.5 text-sm font-bold text-orange"
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-extrabold text-on-accent"
       title={`Seria: ${streaks.current}`}
     >
       <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden>
@@ -47,11 +41,11 @@ export function RoleBadge({ roles }: { roles: Role[] }) {
   const tone = roles.includes('admin')
     ? 'bg-accent text-on-accent'
     : roles.includes('moderator')
-      ? 'bg-violet text-on-accent'
+      ? 'bg-success text-on-accent'
       : 'bg-surface-dim text-ink-faint'
 
   return (
-    <span className={`inline-flex min-h-[30px] items-center rounded-full px-3 text-[13px] font-bold ${tone}`} title={`Twoja rola: ${label}`}>
+    <span className={`inline-flex min-h-7 items-center rounded-lg px-2.5 text-[13px] font-extrabold ${tone}`} title={`Twoja rola: ${label}`}>
       {label}
     </span>
   )

@@ -23,11 +23,7 @@ export type ManagedUserRow = { id: string; displayName: string; roles: Role[] }
 
 export type RoleFilter = 'all' | Role | 'none'
 
-/**
- * Filtr po roli jest DOKŁADNY, nie dziedziczący: „Moderatorzy" pokazuje konta z nadaną
- * rolą moderatora, a nie administratorów, którzy moderatorem są z definicji
- * (`hasRole` wyżej celowo dziedziczy — tam chodzi o uprawnienia, tu o to, co komu nadano).
- */
+// Filtr uwzględnia wyłącznie role nadane wprost, bez dziedziczenia uprawnień.
 export function matchesRole(entry: ManagedUserRow, filter: RoleFilter): boolean {
   if (filter === 'all') return true
   if (filter === 'none') return entry.roles.length === 0

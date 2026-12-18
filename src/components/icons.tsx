@@ -67,18 +67,6 @@ export const LogOutIcon = (props: IconProps) => (
   </Icon>
 )
 
-export const ArrowRightIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Icon>
-)
-
-export const FlameIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M12 21c3.9 0 6.5-2.6 6.5-6.2 0-3.9-3.1-6.4-4.3-10.3-1.9 1.6-2.7 3.6-2.7 5.4-1.2-.8-2-2-2.2-3.2C7.2 8.6 5.5 11.3 5.5 14.8 5.5 18.4 8.1 21 12 21z" />
-  </Icon>
-)
-
 export const CheckIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />

@@ -36,7 +36,7 @@ export function EditableTitle({
           type="button"
           aria-label="Zmień nazwę"
           title="Zmień nazwę"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-faint transition hover:bg-surface-dim hover:text-ink"
+          className="grid h-9 w-9 shrink-0 place-items-center text-ink-faint transition hover:bg-surface-dim hover:text-ink"
           onClick={() => setDraft(title)}
         >
           <PencilIcon />
@@ -74,7 +74,7 @@ export function EditableTitle({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => event.key === 'Escape' && close()}
-          className="min-h-9 w-full min-w-0 rounded-full border border-ink-faint bg-surface px-3 text-[14.5px] text-ink focus:border-accent focus:outline-none"
+          className="min-h-9 rounded-xl w-full min-w-0 border border-ink-faint bg-surface px-3 text-[14.5px] text-ink focus:border-accent focus:outline-none"
         />
         <Button type="submit" size="sm" variant="primary" disabled={isSaving}>Zapisz</Button>
         <Button size="sm" variant="ghost" onClick={close}>Anuluj</Button>

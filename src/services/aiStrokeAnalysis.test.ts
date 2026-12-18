@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { strokeMetrics } from './aiStrokeAnalysis'
 import type { Issue, SegmentReport, StrokeEvaluation } from '../features/practice/utils/strokeEvaluation'
+
+vi.mock('../lib/supabase', () => ({ supabase: {} }))
 
 const issue = (kind: Issue['kind']): Issue => ({
   kind,

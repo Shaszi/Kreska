@@ -20,7 +20,7 @@ function translateAuthError(message: string): string {
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
-      <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.6 6.7 2.6 12s4.2 9.5 9.4 9.5c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z" />
+      <path fill="currentColor" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.6 6.7 2.6 12s4.2 9.5 9.4 9.5c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z" />
     </svg>
   )
 }
@@ -78,7 +78,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   }
 
   const inputClass =
-    'min-h-11 w-full rounded-full border border-ink-faint bg-surface px-3 text-[15px] text-ink placeholder:text-ink-faint transition focus:border-accent focus:outline-none'
+    'min-h-12 rounded-xl w-full border border-line-strong bg-paper-dim px-3 text-[15px] text-ink placeholder:text-ink-faint transition-colors hover:border-line-strong focus:border-accent focus:outline-none'
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -88,10 +88,10 @@ export function AuthPage({ mode }: { mode: Mode }) {
         </Link>
 
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
-          <h1 className="text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">
+          <h1 className="text-[34px] font-semibold leading-tight text-ink">
             {isSignup ? 'Załóż konto' : 'Witaj z powrotem'}
           </h1>
-          <p className="mt-2 text-ink-soft">
+          <p className="mt-3 text-ink-soft">
             {isSignup
               ? 'Twoje rysunki, wzorce i postępy zapiszą się na koncie.'
               : 'Zaloguj się, żeby wrócić do ćwiczeń.'}
@@ -100,13 +100,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <button
             type="button"
             onClick={handleGoogle}
-            className="mt-8 flex w-full items-center justify-center gap-2.5 min-h-11 rounded-full border border-ink-faint bg-surface px-4 text-[15px] font-semibold text-ink transition hover:bg-surface-dim"
+            className="mt-8 flex min-h-12 w-full items-center justify-center gap-2.5 btn-secondary px-4 text-[15px] text-ink "
           >
             <GoogleIcon />
             Kontynuuj z Google
           </button>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-ink-faint">
+          <div className="my-6 flex items-center gap-3 text-[12px] font-extrabold uppercase tracking-[0.1em] text-ink-faint">
             <span className="h-px flex-1 bg-line" />
             lub emailem
             <span className="h-px flex-1 bg-line" />
@@ -114,7 +114,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {isSignup && (
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-soft">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
                 Imię lub pseudonim
                 <input
                   className={inputClass}
@@ -125,7 +125,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-soft">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
               Email
               <input
                 className={inputClass}
@@ -136,7 +136,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                 autoComplete="email"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-soft">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
               Hasło
               <input
                 className={inputClass}
@@ -149,13 +149,13 @@ export function AuthPage({ mode }: { mode: Mode }) {
               />
             </label>
 
-            {error && <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
-            {info && <p className="rounded-[16px] bg-success-soft px-3.5 py-3 text-sm font-medium text-success">{info}</p>}
+            {error && <p className="border-l-[3px] border-danger bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
+            {info && <p className="border-l-[3px] border-success bg-success-soft rounded-xl px-3.5 py-3 text-sm font-medium text-success">{info}</p>}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-2 min-h-11 rounded-full bg-accent px-4 text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:opacity-60"
+              className="mt-2 min-h-12 btn-primary px-4 text-[15px] disabled:opacity-60"
             >
               {isSubmitting ? 'Chwila…' : isSignup ? 'Utwórz konto' : 'Zaloguj się'}
             </button>
@@ -174,7 +174,9 @@ export function AuthPage({ mode }: { mode: Mode }) {
         </div>
       </div>
 
-      <div className="hidden items-center justify-center border-l border-line bg-paper-dim p-12 lg:flex">
+      <div className="hidden items-center justify-center sheet border-l border-line bg-paper-dim p-12 lg:flex"
+        style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+      >
         <SketchIllustration className="w-full max-w-lg" />
       </div>
     </div>

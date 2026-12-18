@@ -25,11 +25,11 @@ export function PhotoDropzone({ onFile }: { onFile: (file: File) => void }) {
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
       }}
-      className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-[22px] border-2 border-dashed px-6 py-20 text-center transition ${
+      className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed rounded-2xl px-6 py-20 text-center transition ${
         isDragging ? 'border-accent bg-accent-soft/40' : 'border-ink-faint bg-surface hover:border-accent hover:bg-accent-soft/40'
       }`}
     >
-      <span className="flex h-14 w-14 items-center justify-center rounded-[22px] bg-paper-dim text-ink">
+      <span className="flex h-14 w-14 rounded-lg items-center justify-center bg-paper-dim text-ink">
         <ImageIcon className="h-7 w-7" />
       </span>
       <div>

@@ -21,14 +21,29 @@ import { isWarmupId } from '../features/practice/warmups'
 import { usePracticeSession } from '../features/progress/hooks/usePracticeSession'
 import { PRACTICE_LAYER_ID, useLayers } from '../features/canvas/hooks/useLayers'
 import { strokesBounds } from '../features/canvas/utils/canvasPoint'
-import type { Point, ReferenceDrawing, Stroke, Tool } from '../types/drawing'
+import type { Point, Stroke, Tool } from '../types/drawing'
 import { eraseAtPoint } from '../utils/eraser'
-import { useAppSettings } from '../features/settings/useAppSettings'
+import { useAppSettings } from '../features/settings/settingsContext'
 import type { CanvasControls } from '../features/canvas/hooks/useCanvas'
 import { TouchGestureHint } from '../features/practice/components/TouchGestureHint'
 import { pathLength } from '../features/practice/contours'
 
 export function PracticePage() {
+  const guide = useReferenceGuide()
+  // Każdy wzorzec ma osobne warstwy, historię cofania i sesję zapisu.
+  return <ReferenceExercise key={guide.selectedReferenceId} {...guide} />
+}
+
+function ReferenceExercise({
+  references: savedReferences,
+  selectedReferenceId,
+  setSelectedReferenceId,
+  selectedReference,
+  referenceStrokes: allReferenceStrokes,
+  isLoadingReferences,
+  errorMessage,
+  refreshReferences,
+}: ReturnType<typeof useReferenceGuide>) {
   const {
     layers,
     activeLayer,
@@ -84,22 +99,6 @@ export function PracticePage() {
   const { brush, setBrush } = useBrushSettings()
   const [isCompleted, setIsCompleted] = useState(false)
 
-  const {
-    references: savedReferences,
-    selectedReferenceId,
-    setSelectedReferenceId,
-    activeGuide,
-    isLoadingReferences,
-    errorMessage,
-    refreshReferences,
-  } = useReferenceGuide()
-
-  const selectedReference = useMemo<ReferenceDrawing | null>(
-    () => savedReferences.find((r) => r.id === selectedReferenceId) ?? null,
-    [savedReferences, selectedReferenceId],
-  )
-
-  const allReferenceStrokes = useMemo(() => activeGuide?.strokes ?? [], [activeGuide])
   const totalStrokes = allReferenceStrokes.length
   const currentReferenceStroke = allReferenceStrokes[currentGuideStrokeIndex] ?? null
 
@@ -239,10 +238,12 @@ export function PracticePage() {
 
   const handlePickReference = useCallback(
     (id: string) => {
+      if (id !== selectedReferenceId && !isCompleted && layers.some(layer => layer.strokes.length > 0)
+        && !window.confirm('Zmiana wzorca wyczyści bieżący rysunek. Kontynuować?')) return
       setSelectedReferenceId(id)
       setIsPickerOpen(false)
     },
-    [setSelectedReferenceId],
+    [selectedReferenceId, setSelectedReferenceId, isCompleted, layers],
   )
 
   const canStepBack = currentGuideStrokeIndex > 0 || stepStrokes.length > 0
@@ -291,14 +292,6 @@ export function PracticePage() {
   }, [redoStroke, resetLive])
 
   useEffect(() => {
-    setCurrentGuideStrokeIndex(0)
-    setIsCompleted(false)
-    resetLive()
-    resetAiComment()
-    resetSession()
-  }, [activeGuide?.id, resetLive, resetAiComment, resetSession])
-
-  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const isMetaOrCtrl = event.metaKey || event.ctrlKey
       if (!isMetaOrCtrl) return
@@ -326,7 +319,7 @@ export function PracticePage() {
       </PageHeader>
 
       {errorMessage || saveError ? (
-        <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{errorMessage ?? saveError}</p>
+        <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{errorMessage ?? saveError}</p>
       ) : null}
 
       <PracticeLayout
@@ -362,7 +355,7 @@ export function PracticePage() {
             />
             {isBrushOpen && (
               <div className="absolute top-full right-0 z-20 mt-2">
-                <BrushPanel brush={brush} onChange={setBrush} canvasBackground="#0d0b20" />
+                <BrushPanel brush={brush} onChange={setBrush} />
               </div>
             )}
           </div>
@@ -398,7 +391,6 @@ export function PracticePage() {
             <div className="relative min-w-0 flex-1">
             <PracticeCanvas
               layers={layers}
-              activeLayerId={activeLayerId}
               referenceStrokes={guideStrokesForCanvas}
               brushSize={brush.width}
               brushOpacity={brush.opacity}

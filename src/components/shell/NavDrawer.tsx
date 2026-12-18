@@ -45,7 +45,7 @@ export function NavDrawer({
       aria-hidden={!isOpen}
     >
       <div
-        className={`absolute inset-0 bg-[rgb(13_11_32_/_0.6)] backdrop-blur-[2px] transition-opacity duration-200 ${
+        className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${
           isOpen ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -55,7 +55,7 @@ export function NavDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className={`absolute top-0 right-0 bottom-0 flex w-[340px] max-w-[88vw] flex-col gap-4 overflow-y-auto border-l border-line bg-surface p-5 shadow-[var(--shadow-float)] transition-transform duration-200 ease-out ${
+        className={`absolute top-0 right-0 bottom-0 flex w-[340px] max-w-[88vw] flex-col gap-4 overflow-y-auto border-l-2 border-line bg-surface p-5 shadow-[var(--shadow-float)] transition-transform duration-200 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -70,7 +70,7 @@ export function NavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Zamknij menu"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-dim text-ink-soft transition hover:text-ink"
+            className="grid h-11 w-11 shrink-0 place-items-center btn-secondary text-ink "
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <path d="M6 6l12 12M18 6L6 18" />
@@ -90,17 +90,13 @@ export function NavDrawer({
               onClick={onClose}
               className={({ isActive }) =>
                 [
-                  'flex min-h-14 items-center gap-3.5 rounded-[16px] px-4 text-[16px] font-semibold transition',
-                  isActive ? 'bg-accent-soft/50 text-ink' : 'text-ink-soft hover:bg-surface-dim hover:text-ink',
+                  'flex min-h-14 items-center gap-3.5 rounded-xl px-4 text-[16px] font-bold transition-colors',
+                  isActive ? 'bg-primary-soft text-ink' : 'text-ink-soft hover:bg-surface-dim hover:text-ink',
                 ].join(' ')
               }
             >
-              {({ isActive }) => (
-                <>
-                  <ItemIcon className={`h-[22px] w-[22px] ${isActive ? 'text-accent' : ''}`} />
-                  {label}
-                </>
-              )}
+              <ItemIcon className="h-[22px] w-[22px]" />
+              {label}
             </NavLink>
           ))}
         </nav>
@@ -111,7 +107,7 @@ export function NavDrawer({
             onClose()
             onSignOut()
           }}
-          className="mt-auto flex min-h-14 items-center gap-3.5 rounded-[16px] bg-surface-dim px-4 text-[16px] font-semibold text-ink-soft transition hover:bg-line-strong hover:text-ink"
+          className="mt-auto flex min-h-12 items-center gap-3.5 btn-secondary px-4 text-[15px] text-ink "
         >
           <LogOutIcon className="h-[22px] w-[22px]" />
           Wyloguj

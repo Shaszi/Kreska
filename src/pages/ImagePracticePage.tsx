@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import { Button, PageHeader } from '../components/ui'
 import { BrushPanel } from '../features/canvas/components/BrushPanel'
 import { useBrushSettings } from '../features/canvas/hooks/useBrushSettings'
-import { useCanvasColors } from '../features/canvas/utils/themeColors'
 import { NextStepButton } from '../features/practice/components/NextStepButton'
 import { PracticeLayout } from '../features/practice/components/PracticeLayout'
 import { PracticeToolbar } from '../features/practice/components/PracticeToolbar'
@@ -35,7 +34,7 @@ import {
 import { describeAiError } from '../services/aiClient'
 import type { Point, Stroke, Tool } from '../types/drawing'
 import { eraseAtPoint } from '../utils/eraser'
-import { useAppSettings } from '../features/settings/useAppSettings'
+import { useAppSettings } from '../features/settings/settingsContext'
 import type { CanvasControls } from '../features/canvas/hooks/useCanvas'
 import { TouchGestureHint } from '../features/practice/components/TouchGestureHint'
 import { pathLength } from '../features/practice/contours'
@@ -63,7 +62,6 @@ export function ImagePracticePage() {
   const { smoothing } = useSmoothingSettings()
   const { settings } = useAppSettings()
   const canvasControls = useRef<CanvasControls | null>(null)
-  const colors = useCanvasColors()
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false)
   const [aiFeedback, setAiFeedback] = useState<string | null>(null)
   const attemptRef = useRef(0)
@@ -95,9 +93,7 @@ export function ImagePracticePage() {
 
   const sessionParam = searchParams.get('session')
   const restoredRef = useRef<string | null>(null)
-  // `replaceStrokes` przez ref, nie przez listę zależności: gdy efekt restartuje się
-  // w połowie wczytywania, strażnik `restoredRef` blokuje drugie podejście i strona
-  // zostaje na zawsze na ekranie „Analizuję zdjęcie".
+  // Zmiana replaceStrokes nie może przerwać wczytywania projektu po ustawieniu restoredRef.
   const replaceStrokesRef = useRef(replaceStrokes)
   useEffect(() => {
     replaceStrokesRef.current = replaceStrokes
@@ -278,7 +274,7 @@ export function ImagePracticePage() {
         />
         <PhotoDropzone onFile={processFile} />
         {analyzeError && (
-          <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
+          <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
         )}
 
         <ImageProjectList />
@@ -290,7 +286,7 @@ export function ImagePracticePage() {
     return (
       <>
         {analyzeError && (
-          <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
+          <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
         )}
         <SubjectPicker imageUrl={imageUrl} image={loadedPhoto.image} onConfirm={buildCourse} onCancel={resetAll} />
       </>
@@ -316,7 +312,7 @@ export function ImagePracticePage() {
         description="Poprowadź rękę po podświetlonej linii — to krok z planu, który AI zrobiło z Twojego zdjęcia."
       >
         {imageUrl && (
-          <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-10 w-10 rounded-[12px] object-cover" />
+          <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-10 w-10 object-cover" />
         )}
         <Button variant="ghost" size="sm" onClick={resetAll}>
           Zmień zdjęcie
@@ -324,7 +320,7 @@ export function ImagePracticePage() {
       </PageHeader>
 
       {saveError && (
-        <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{saveError}</p>
+        <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{saveError}</p>
       )}
 
       <PracticeLayout
@@ -363,7 +359,7 @@ export function ImagePracticePage() {
             />
             {isBrushOpen && (
               <div className="absolute top-full right-0 z-20 mt-2">
-                <BrushPanel brush={brush} onChange={setBrush} canvasBackground="#0d0b20" />
+                <BrushPanel brush={brush} onChange={setBrush} />
               </div>
             )}
           </div>
@@ -404,7 +400,6 @@ export function ImagePracticePage() {
               brushSize={brush.width}
               brushOpacity={brush.opacity}
               userStrokeColor={brush.color}
-              referenceStrokeColor={colors.violet}
               tool={tool}
               smoothing={smoothing}
               onStrokeComplete={handleStrokeComplete}

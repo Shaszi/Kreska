@@ -4,11 +4,9 @@ import { useState } from 'react'
 import type { Layer, Point, SmoothingSettings, Stroke, Tool } from '../../../types/drawing'
 import { DrawingCanvas } from '../../canvas/components/DrawingCanvas'
 import { IDENTITY_VIEW, type Bounds, type CanvasView, toScreen } from '../../canvas/utils/canvasPoint'
-import { useCanvasColors } from '../../canvas/utils/themeColors'
 
 type PracticeCanvasProps = {
   layers: Layer[]
-  activeLayerId: string
   referenceStrokes: Stroke[]
   brushSize: number
   brushOpacity?: number
@@ -34,7 +32,6 @@ type PracticeCanvasProps = {
 
 export function PracticeCanvas({
   layers,
-  activeLayerId,
   referenceStrokes,
   brushSize,
   brushOpacity,
@@ -58,13 +55,11 @@ export function PracticeCanvas({
   controlsRef,
 }: PracticeCanvasProps) {
   const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
-  const colors = useCanvasColors()
 
   return (
     <div className="relative h-full w-full">
       <DrawingCanvas
         layers={layers}
-        activeLayerId={activeLayerId}
         referenceStrokes={referenceStrokes}
         brushSize={brushSize}
         brushOpacity={brushOpacity}
@@ -77,9 +72,7 @@ export function PracticeCanvas({
         onCurrentStrokePointCountChange={onCurrentStrokePointCountChange}
         onActiveStrokeChange={onActiveStrokeChange}
         showCursorPreview
-        guide={null}
         userStrokeColor={userStrokeColor}
-        referenceStrokeColor={colors.violet}
         onViewChange={setView}
         fitBounds={fitBounds}
         followGuide={followGuide}
@@ -92,7 +85,7 @@ export function PracticeCanvas({
       />
       {errorMarker && (
         <span
-          className="pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-danger bg-danger/10"
+          className="pointer-events-none absolute h-7 w-7 rounded-lg -translate-x-1/2 -translate-y-1/2 border-2 border-danger bg-danger/10"
           style={{
             // +1 px: ramka kontenera płótna.
             left: toScreen(errorMarker, view).x + 1,

@@ -70,7 +70,7 @@ export function ShareAsReference({ title, strokes }: { title: string; strokes: S
           maxLength={120}
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="min-h-9 w-full rounded-full border border-ink-faint bg-surface px-3 text-[14.5px] text-ink focus:border-accent focus:outline-none"
+          className="min-h-9 rounded-xl w-full border border-ink-faint bg-surface px-3 text-[14.5px] text-ink focus:border-accent focus:outline-none"
         />
       </label>
       <label className="flex items-center gap-2 text-[13px] text-ink-soft">

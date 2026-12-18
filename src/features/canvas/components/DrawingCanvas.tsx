@@ -1,15 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
 import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react'
 import { useCanvas, type CanvasControls } from '../hooks/useCanvas'
-import type { GuideType, Layer, Point, SmoothingSettings, Stroke, Tool } from '../../../types/drawing'
+import type { Layer, Point, SmoothingSettings, Stroke, Tool } from '../../../types/drawing'
 import { IDENTITY_VIEW, type Bounds, type CanvasView } from '../utils/canvasPoint'
-import { useCanvasColors } from '../utils/themeColors'
-import { CanvasOverlay } from './CanvasOverlay'
 import { CanvasRenderer } from './CanvasRenderer'
 
 type DrawingCanvasProps = {
   layers: Layer[]
-  activeLayerId?: string
   referenceStrokes?: Stroke[]
   brushSize: number
   brushOpacity?: number
@@ -22,9 +19,7 @@ type DrawingCanvasProps = {
   onCurrentStrokePointCountChange?: (count: number) => void
   onActiveStrokeChange?: (stroke: Stroke | null) => void
   showCursorPreview?: boolean
-  guide?: GuideType | null
   userStrokeColor?: string
-  referenceStrokeColor?: string
   backgroundImageUrl?: string
   onViewChange?: (view: CanvasView) => void
   fitBounds?: Bounds | null
@@ -52,9 +47,7 @@ export function DrawingCanvas({
   onCurrentStrokePointCountChange,
   onActiveStrokeChange,
   showCursorPreview = false,
-  guide = null,
   userStrokeColor,
-  referenceStrokeColor,
   backgroundImageUrl,
   onViewChange,
   fitBounds = null,
@@ -69,7 +62,6 @@ export function DrawingCanvas({
 }: DrawingCanvasProps) {
   const cursorRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
-  const colors = useCanvasColors()
 
   const handleViewChange = useCallback(
     (next: CanvasView) => {
@@ -92,8 +84,7 @@ export function DrawingCanvas({
     onEraseEnd,
     onCurrentStrokePointCountChange,
     onActiveStrokeChange,
-    userStrokeColor: userStrokeColor ?? colors.ink,
-    referenceStrokeColor: referenceStrokeColor ?? colors.lineStrong,
+    userStrokeColor,
     onViewChange: handleViewChange,
     fitBounds,
     followGuide,
@@ -143,7 +134,7 @@ export function DrawingCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden rounded-[22px] border border-line bg-paper-dim select-none [-webkit-touch-callout:none]"
+      className="relative h-full w-full sheet overflow-hidden rounded-2xl border border-line-strong bg-paper-dim select-none [-webkit-touch-callout:none]"
       style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
     >
       {backgroundImageUrl && (
@@ -176,16 +167,15 @@ export function DrawingCanvas({
         hideCursor={showCursorPreview}
       />
 
-      <CanvasOverlay guide={guide} />
-
       {showCursorPreview && (
         <div
           ref={cursorRef}
           className={`pointer-events-none absolute rounded-full border-[1.5px] ${
-            tool === 'eraser' ? 'border-danger bg-danger-soft/40' : 'border-ink/40'
+            tool === 'eraser' ? 'border-danger bg-danger-soft/40' : 'border-ink'
           }`}
           style={{
             opacity: 0,
+            boxShadow: '0 0 0 1px var(--sheet-background)',
             width: cursorDiameter,
             height: cursorDiameter,
             transform: 'translate(-50%, -50%)',

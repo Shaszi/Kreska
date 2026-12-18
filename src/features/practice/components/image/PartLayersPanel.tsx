@@ -12,7 +12,7 @@ export function PartLayersPanel({
 }) {
   return (
     <aside
-      className="w-[290px] max-w-[88%] shrink-0 overflow-auto rounded-[18px] border border-line bg-surface p-3.5"
+      className="w-[290px] max-w-[88%] shrink-0 overflow-auto border border-line bg-surface rounded-2xl p-3.5"
       aria-label="Warstwy części"
     >
       <h3 className="mb-2 text-[15px] font-semibold text-ink-faint">Warstwy</h3>
@@ -22,7 +22,7 @@ export function PartLayersPanel({
           return (
             <li
               key={layer.id}
-              className={`flex flex-col gap-1.5 rounded-[14px] border px-3 py-2 ${
+              className={`flex flex-col gap-1.5 rounded-xl border px-3 py-2 ${
                 isCurrent ? 'border-accent bg-accent-soft/40' : 'border-line'
               }`}
             >
@@ -32,7 +32,7 @@ export function PartLayersPanel({
                   aria-pressed={layer.visible}
                   aria-label={layer.visible ? `Ukryj: ${layer.name}` : `Pokaż: ${layer.name}`}
                   onClick={() => onChange(layer.id, { visible: !layer.visible, opacity: layer.opacity })}
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
+                  className={`grid h-9 w-9 shrink-0 place-items-center transition ${
                     layer.visible ? 'bg-surface-dim text-ink' : 'text-ink-faint'
                   }`}
                 >

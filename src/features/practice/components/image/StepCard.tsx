@@ -6,7 +6,7 @@ export function StepCard({ steps, stepIndex }: { steps: ImageGuideStep[]; stepIn
   const inPart = step ? partSteps.indexOf(step) + 1 : 0
 
   return (
-    <section className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-[18px]">
+    <section className="flex flex-col gap-2 border border-line bg-surface rounded-2xl p-[18px]">
       <h3 className="text-[15px] font-semibold text-ink-faint">
         Krok {stepIndex + 1} z {steps.length}
       </h3>

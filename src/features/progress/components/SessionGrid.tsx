@@ -44,7 +44,7 @@ function SessionCard({
 }) {
   return (
     <li
-      className={`overflow-hidden rounded-[18px] border border-line bg-surface ${isOpen ? 'col-span-full' : ''}`}
+      className={`overflow-hidden border border-line bg-surface rounded-2xl ${isOpen ? 'col-span-full' : ''}`}
     >
       <button
         type="button"
@@ -53,7 +53,7 @@ function SessionCard({
         aria-expanded={isOpen}
       >
         {!isOpen && (
-          <div className="aspect-square border-b border-line bg-paper p-3">
+          <div className="sheet aspect-square border-b border-line bg-paper-dim p-3">
             {session.finalStrokes?.length ? (
               <StrokeThumbnail strokes={session.finalStrokes} className="h-full w-full" />
             ) : (
@@ -78,7 +78,7 @@ function SessionCard({
         <div className="border-t border-line px-3 py-2.5">
           <Link
             to={`/app/practice/image?session=${session.id}`}
-            className="inline-flex min-h-9 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent transition hover:bg-accent-strong"
+            className="inline-flex min-h-9 items-center btn-primary px-3.5 text-sm "
           >
             Wróć do projektu
           </Link>

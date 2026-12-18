@@ -32,9 +32,9 @@ export function ImageDoneScreen({
     <section className="flex w-full flex-1 flex-col items-center justify-center gap-8 py-8 text-center">
       <div className="flex items-center gap-4">
         {imageUrl && (
-          <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-32 w-32 rounded-[22px] border border-line object-cover sm:h-40 sm:w-40" />
+          <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-32 w-32 rounded-lg border border-line object-cover sm:h-40 sm:w-40" />
         )}
-        <div className="h-32 w-32 rounded-[22px] border border-line bg-surface p-3 sm:h-40 sm:w-40">
+        <div className="h-32 w-32 border border-line bg-surface rounded-2xl p-3 sm:h-40 sm:w-40">
           <StrokeThumbnail strokes={strokes} className="h-full w-full" />
         </div>
       </div>
@@ -48,7 +48,7 @@ export function ImageDoneScreen({
       <div className="flex flex-wrap justify-center gap-2">
         <Link
           to="/app/progress"
-          className="flex min-h-11 items-center rounded-full border border-ink-faint bg-surface px-4 text-[15px] font-semibold text-ink transition hover:bg-surface-dim"
+          className="flex min-h-11 rounded-xl items-center border border-ink-faint bg-surface px-4 text-[15px] font-semibold text-ink transition hover:bg-surface-dim"
         >
           Zobacz postęp
         </Link>

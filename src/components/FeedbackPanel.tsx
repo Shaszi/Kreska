@@ -37,7 +37,7 @@ function accuracyColor(accuracy: number): string {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3.5 rounded-[22px] border border-line bg-surface p-[18px]">{children}</section>
+    <section className="flex flex-col gap-3.5 border border-line bg-surface rounded-2xl p-[18px]">{children}</section>
   )
 }
 
@@ -61,7 +61,7 @@ function Check({
       style={{ animationDelay: `${index * 70}ms` }}
     >
       <span
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-on-accent"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[14px] font-extrabold text-on-accent"
         style={{ background }}
         aria-hidden
       >
@@ -182,7 +182,7 @@ export function FeedbackPanel({
 
       {worstIssue && (
         <p
-          className="check-in m-0 rounded-[16px] border border-[rgb(255_216_74_/_0.35)] bg-[rgb(255_216_74_/_0.09)] px-3.5 py-3 text-[14.5px] text-ink-soft"
+          className="check-in m-0 rounded-xl bg-accent-soft px-3.5 py-3 text-[14.5px] text-ink-soft"
           style={{ animationDelay: '320ms' }}
         >
           <b className="text-accent">Spróbuj tak:</b> {worstIssue.sentence}
@@ -224,7 +224,7 @@ function AiComment({
 
   return (
     <section
-      className="check-in m-0 flex flex-col gap-1.5 rounded-[16px] border border-accent/30 bg-accent-soft px-3.5 py-3"
+      className="check-in m-0 flex flex-col gap-1.5 border border-accent/30 bg-accent-soft rounded-xl px-3.5 py-3"
       style={{ animationDelay: '400ms' }}
       aria-live="polite"
     >

@@ -3,6 +3,8 @@ import type { MutableRefObject, PointerEvent as ReactPointerEvent } from "react"
 import type { Layer, Point, SmoothingSettings, Stroke, Tool } from "../../../types/drawing";
 import { createStabilizer, DEFAULT_SMOOTHING, POINT_SPACING_PX, refineStroke, type Stabilizer } from "../smoothing";
 import { renderCanvasScene, replayLayer } from "../utils/canvasDrawing";
+import { DARK_SHEET, DEFAULT_INK, LIGHT_SHEET } from "../utils/themeColors";
+import { useDarkTheme } from "../../settings/useTheme";
 
 export type CanvasControls = { rotateBy: (degrees: number) => void; resetRotation: () => void };
 import {
@@ -28,7 +30,6 @@ type UseCanvasOptions = {
   tool?: Tool;
   smoothing?: SmoothingSettings;
   userStrokeColor?: string;
-  referenceStrokeColor?: string;
   onStrokeComplete: (stroke: Stroke, rawPoints: Point[]) => void;
   onEraseAtPoint?: (point: Point) => void;
   onEraseStart?: () => void;
@@ -37,19 +38,16 @@ type UseCanvasOptions = {
   onActiveStrokeChange?: (stroke: Stroke | null) => void;
   onViewChange?: (view: CanvasView) => void;
   fitBounds?: Bounds | null;
-  /** Przy nowym kroku kadr płynnie centruje się na jego linii. */
   followGuide?: boolean;
   /** Krycie linii pomocniczych, 0–1. */
   guideOpacity?: number;
   /** Rysuje tylko rysik; palec przesuwa płótno. */
   penOnly?: boolean;
-  /** Czy dwa palce mogą obracać płótno. */
   allowRotation?: boolean;
-  /** Stuknięcie dwoma palcami (jak w Procreate). */
+  /** Stuknięcie dwoma palcami. */
   onUndoGesture?: () => void;
   /** Stuknięcie trzema palcami. */
   onRedoGesture?: () => void;
-  /** Sterowanie widokiem z zewnątrz, np. przyciski obrotu w pasku narzędzi. */
   controlsRef?: MutableRefObject<CanvasControls | null>;
 };
 
@@ -131,8 +129,7 @@ export function useCanvas({
   brushOpacity = 1,
   tool = "brush",
   smoothing = DEFAULT_SMOOTHING,
-  userStrokeColor = "#16132a",
-  referenceStrokeColor = "#c6c1e3",
+  userStrokeColor = DEFAULT_INK,
   onStrokeComplete,
   onEraseAtPoint,
   onEraseStart,
@@ -149,6 +146,7 @@ export function useCanvas({
   onRedoGesture,
   controlsRef,
 }: UseCanvasOptions): UseCanvasResult {
+  const dark = useDarkTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const metricsRef = useRef<CanvasMetrics>({ width: 0, height: 0, dpr: 1 });
@@ -191,23 +189,20 @@ export function useCanvas({
   const layersRef = useRef(layers);
   const referenceStrokesRef = useRef(referenceStrokes);
   const userStrokeColorRef = useRef(userStrokeColor);
-  const referenceStrokeColorRef = useRef(referenceStrokeColor);
+  const darkRef = useRef(dark);
   const toolRef = useRef(tool);
   const smoothingRef = useRef(smoothing);
 
   useEffect(() => { layersRef.current = layers; layersDirtyRef.current = true; }, [layers]);
   useEffect(() => { referenceStrokesRef.current = referenceStrokes; }, [referenceStrokes]);
-  useEffect(() => { userStrokeColorRef.current = userStrokeColor; layersDirtyRef.current = true; }, [userStrokeColor]);
-  useEffect(() => { referenceStrokeColorRef.current = referenceStrokeColor; }, [referenceStrokeColor]);
+  useEffect(() => { userStrokeColorRef.current = userStrokeColor; }, [userStrokeColor]);
+  useEffect(() => { darkRef.current = dark; layersDirtyRef.current = true; }, [dark]);
   const guideOpacityRef = useRef(guideOpacity);
   useEffect(() => { toolRef.current = tool; }, [tool]);
   useEffect(() => { smoothingRef.current = smoothing; }, [smoothing]);
 
   const getLayers = useCallback((): Layer[] => layersRef.current, []);
 
-  // shortcut: pełne odtworzenie warstwy przy każdej zmianie kresek, zamiast dorysowania
-  // tylko nowej. Jest to raz na kreskę, nie raz na klatkę jak dotąd. Podnieść, gdy
-  // rysunki przekroczą kilkaset kresek i zatwierdzanie zacznie być odczuwalne.
   const rebuildLayers = useCallback((layers: Layer[]) => {
     const metrics = metricsRef.current;
     const deviceWidth = Math.max(1, Math.floor(metrics.width * metrics.dpr));
@@ -228,7 +223,8 @@ export function useCanvas({
       if (!layerContext) continue;
 
       replayLayer(layerContext, layer, {
-        color: userStrokeColorRef.current,
+        color: DEFAULT_INK,
+        dark: darkRef.current,
         dpr: metrics.dpr,
         width: metrics.width,
         height: metrics.height,
@@ -274,7 +270,8 @@ export function useCanvas({
       layers,
       layerCanvases: layerCanvasesRef.current,
       activeStroke,
-      referenceStrokeColor: referenceStrokeColorRef.current,
+      dark: darkRef.current,
+      referenceStrokeColor: darkRef.current ? DARK_SHEET.guide : LIGHT_SHEET.guide,
       userStrokeColor: userStrokeColorRef.current,
       view: viewRef.current,
       guideDashOffset: guidePhaseRef.current,
@@ -341,8 +338,7 @@ export function useCanvas({
       zoomAt(event.clientX - bounds.left, event.clientY - bounds.top, Math.exp(-delta * 0.0015));
     };
 
-    // Windows otwiera autoprzewijanie na środkowym przycisku — blokujemy je,
-    // inaczej przesuwanie płótna walczy z przewijaniem strony.
+    // Środkowy przycisk przesuwa płótno bez włączania autoprzewijania w Windows.
     const blockAux = (event: MouseEvent) => {
       if (event.button === 1 || event.button === 2) event.preventDefault();
     };
@@ -499,7 +495,6 @@ export function useCanvas({
           const factor = pinch.distance / gesture.distance;
           const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, gesture.origin.scale * factor));
           let rotation = (gesture.origin.rotation ?? 0) + (allowRotation ? angleDelta(gesture.angle, pinch.angle) : 0);
-          // Zatrzask na prosto: trafienie w dokładne 0° palcami jest prawie niemożliwe.
           if (Math.abs(angleDelta(0, rotation)) < ROTATION_SNAP) rotation = 0;
           const anchor = toDrawing({ x: gesture.midX, y: gesture.midY }, gesture.origin);
           viewRef.current = viewAnchored(anchor, { x: pinch.midX, y: pinch.midY }, scale, rotation);
@@ -519,9 +514,6 @@ export function useCanvas({
           offsetY: pan.origin.offsetY + (event.clientY - pan.startY),
         };
         userAdjustedViewRef.current = true;
-        // shortcut: pełny replay warstw na każdą klatkę przesuwania. Przy kilkuset
-        // kreskach zacznie zacinać — wtedy składać bitmapy z przesunięciem zamiast
-        // rasteryzować je od nowa, bo samo przesunięcie nie zmienia skali.
         layersDirtyRef.current = true;
         onViewChange?.(viewRef.current);
         scheduleRedraw();
@@ -626,7 +618,7 @@ export function useCanvas({
 
   useEffect(() => {
     scheduleRedraw();
-  }, [layers, referenceStrokes, userStrokeColor, referenceStrokeColor, scheduleRedraw]);
+  }, [layers, referenceStrokes, userStrokeColor, dark, scheduleRedraw]);
 
   useEffect(() => {
     if (referenceStrokes.length === 0 || prefersReducedMotion()) {
@@ -654,9 +646,7 @@ export function useCanvas({
     };
   }, [redrawScene, referenceStrokes]);
 
-  // Nowy krok: gdy jego linia wystaje poza kadr, kadr płynnie do niej dojeżdża (przesunięcie,
-  // a gdy linia się nie mieści — oddalenie). Klucz to obrys linii, nie tablica: wywołujący
-  // podaje nową tablicę co render, a wtedy każdy render ściągałby kadr z powrotem do linii.
+  // Porównujemy obrys, bo nowa tablica kresek przy każdym renderze resetowałaby kadr.
   const guideBounds = strokesBounds(referenceStrokes);
   const revealKey = guideBounds
     ? `${guideBounds.minX},${guideBounds.minY},${guideBounds.maxX},${guideBounds.maxY}`
@@ -694,7 +684,6 @@ export function useCanvas({
 
   useEffect(() => {
     if (!controlsRef) return;
-    // Obrót wokół środka ekranu: punkt rysunku na środku zostaje na środku.
     const rotateTo = (rotation: number) => {
       const { width, height } = metricsRef.current;
       const current = viewRef.current;
@@ -711,9 +700,7 @@ export function useCanvas({
     };
   }, [animateTo, controlsRef]);
 
-  // Nowy wzorzec = nowy obrys do wpisania w kadr. Porównanie po wartościach, nie po
-  // tożsamości: wywołujący, który liczy obrys w JSX, dawałby nowy obiekt co render,
-  // a wtedy każdy render kasowałby przybliżenie i kreska w ruchu skakałaby po kadrze.
+  // Zmiana referencji obiektu przy tych samych wymiarach nie powinna resetować powiększenia.
   useEffect(() => {
     if (sameBounds(fitBoundsRef.current, fitBounds)) return;
     fitBoundsRef.current = fitBounds;
@@ -740,8 +727,7 @@ export function useCanvas({
       observer.disconnect();
       window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("orientationchange", onWindowResize);
-      // Reset the ref too — otherwise scheduleRedraw() would think a frame is still pending
-      // and never draw again (happens on StrictMode's mount → unmount → mount)
+      // Po ponownym montowaniu w StrictMode anulowana klatka nie może blokować odświeżania.
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;

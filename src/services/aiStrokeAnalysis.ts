@@ -3,8 +3,6 @@ import { invokeAi } from './aiClient'
 
 export type StrokeComment = { mistake: string; fix: string }
 
-export type StrokeMetrics = ReturnType<typeof strokeMetrics>
-
 const round = (value: number, places: number): number => {
   const factor = 10 ** places
   return Math.round(value * factor) / factor

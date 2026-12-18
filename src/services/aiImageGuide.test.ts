@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { buildSteps, fitStrokesToSquare, groupForLabeling, regionsFromLocated } from './aiImageGuide'
 import type { Stroke } from '../types/drawing'
+
+vi.mock('../lib/supabase', () => ({ supabase: {} }))
 
 const stroke = (points: [number, number][]): Stroke => ({
   points: points.map(([x, y]) => ({ x, y, timestamp: 0 })),

@@ -3,7 +3,6 @@ import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?ur
 
 export const VISION_FILES = { wasmLoaderPath, wasmBinaryPath }
 
-// shortcut: modele z CDN Google — przy pracy offline trzeba je wrzucić do public/ i podmienić ścieżki.
 export const MODELS = {
   magicTouch:
     'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite',

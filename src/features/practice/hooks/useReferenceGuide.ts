@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { referenceStorageService } from '../../teacher/services/referenceStorageService'
 import { WARMUPS } from '../warmups'
-import type { Guide, ReferenceDrawing, Stroke } from '../../../types/drawing'
+import type { ReferenceDrawing, Stroke } from '../../../types/drawing'
 
 type UseReferenceGuideResult = {
   references: ReferenceDrawing[]
   selectedReferenceId: string
   setSelectedReferenceId: (id: string) => void
-  activeGuide: Guide | null
+  selectedReference: ReferenceDrawing | null
   referenceStrokes: Stroke[]
   isLoadingReferences: boolean
   errorMessage: string | null
@@ -72,20 +72,11 @@ export function useReferenceGuide(): UseReferenceGuideResult {
     [selectedReference],
   )
 
-  const activeGuide = useMemo<Guide | null>(() => {
-    if (!selectedReference) return null
-
-    return {
-      id: selectedReference.id,
-      strokes: referenceStrokes,
-    }
-  }, [referenceStrokes, selectedReference])
-
   return {
     references,
     selectedReferenceId,
     setSelectedReferenceId,
-    activeGuide,
+    selectedReference,
     referenceStrokes,
     isLoadingReferences,
     errorMessage,

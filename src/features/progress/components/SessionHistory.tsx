@@ -33,11 +33,11 @@ export function SessionHistory() {
     }
   }, [page, reloadToken])
 
-  if (error) return <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{error}</p>
+  if (error) return <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{error}</p>
   if (!result) return <Spinner className="mx-auto h-6 w-6" />
   if (result.total === 0) {
     return (
-      <p className="rounded-[22px] border border-dashed border-line-strong px-5 py-10 text-center text-sm text-ink-soft">
+      <p className="border border-dashed rounded-2xl border-line-strong px-5 py-10 text-center text-sm text-ink-soft">
         Ukończ pierwsze ćwiczenie, a pojawi się tutaj.
       </p>
     )

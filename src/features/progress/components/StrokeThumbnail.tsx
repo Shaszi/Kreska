@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
 import type { Stroke } from '../../../types/drawing'
+import { useDarkTheme } from '../../settings/useTheme'
+import { displayInk } from '../../canvas/utils/themeColors'
 
 const SIZE = 100
 const PADDING = 8
 
 export function StrokeThumbnail({ strokes, className = '' }: { strokes: Stroke[]; className?: string }) {
+  const dark = useDarkTheme()
   const paths = useMemo(() => {
     const points = strokes.flatMap((stroke) => stroke.points)
     if (points.length === 0) return []
@@ -21,6 +24,7 @@ export function StrokeThumbnail({ strokes, className = '' }: { strokes: Stroke[]
 
     return strokes.map((stroke) => ({
       color: stroke.color,
+      opacity: stroke.opacity,
       width: Math.max(stroke.brushSize * scale, 0.8),
       d: stroke.points
         .map((p, i) => `${i === 0 ? 'M' : 'L'}${((p.x - minX) * scale + offsetX).toFixed(1)} ${((p.y - minY) * scale + offsetY).toFixed(1)}`)
@@ -29,7 +33,7 @@ export function StrokeThumbnail({ strokes, className = '' }: { strokes: Stroke[]
   }, [strokes])
 
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={className} aria-hidden>
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={`sheet ${className}`} aria-hidden>
       {paths.map((path, index) => (
         <path
           key={index}
@@ -38,7 +42,8 @@ export function StrokeThumbnail({ strokes, className = '' }: { strokes: Stroke[]
           strokeWidth={path.width}
           strokeLinecap="round"
           strokeLinejoin="round"
-          stroke={path.color}
+          stroke={path.color ? displayInk(path.color, dark) : undefined}
+          strokeOpacity={path.opacity}
           className={path.color ? undefined : 'stroke-ink'}
         />
       ))}

@@ -59,7 +59,7 @@ export function useReferences(): UseReferencesResult {
       setSelectedReferenceId(reference.id)
       return reference
     },
-    [references],
+    [],
   )
 
   const saveReference = useCallback(async (strokes: Stroke[], name: string) => {

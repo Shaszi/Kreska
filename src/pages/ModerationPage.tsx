@@ -47,7 +47,7 @@ export function ModerationPage() {
         title="Kolejka moderacji"
         description="Wzorce zgłoszone do wspólnej biblioteki. Rysunki renderują się tutaj z kresek — nie ma żadnych plików na serwerze."
       >
-        <span className="inline-flex min-h-[34px] items-center rounded-full bg-warn-soft px-3.5 text-[13px] font-bold text-warn">
+        <span className="inline-flex min-h-[34px] rounded-xl items-center bg-warn-soft px-3.5 text-[13px] font-bold text-warn">
           {references.length} w kolejce
         </span>
       </PageHeader>

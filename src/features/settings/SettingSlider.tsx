@@ -18,7 +18,7 @@ export function SettingSlider({
   onChange: (value: number) => void
 }) {
   return (
-    <label className="flex flex-col gap-2 rounded-[18px] border border-line bg-surface p-4">
+    <label className="flex flex-col gap-2 border border-line bg-surface rounded-2xl p-4">
       <span className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 text-[15.5px] font-semibold text-ink">{label}</span>
         <span className="font-mono text-[14px] text-ink-soft">{format(value)}</span>

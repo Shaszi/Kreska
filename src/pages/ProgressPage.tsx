@@ -10,8 +10,8 @@ function Stat({ label, value, hint }: { label: string; value: number; hint?: str
   return (
     <Panel className="px-5 py-4">
       <Eyebrow>{label}</Eyebrow>
-      <p className="mt-2 font-mono text-[36px] font-medium leading-none tracking-[-0.03em] text-ink">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>}
+      <p className="mt-2 font-display text-[40px] font-semibold leading-none text-ink">{value}</p>
+      {hint && <p className="mt-2 text-xs text-ink-faint">{hint}</p>}
     </Panel>
   )
 }
@@ -32,7 +32,7 @@ export function ProgressPage() {
     <div className="flex w-full flex-col gap-8 py-2 md:py-4">
       <PageHeader title="Postęp" description="Ukończone rysunki i dni ćwiczeń zapisują się na Twoim koncie." />
 
-      {error && <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
 
       {showSetup ? (
         <GoalSetup

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Segmented } from '../../../components/ui'
 import { EditableTitle } from './EditableTitle'
+import { useDarkTheme } from '../../settings/useTheme'
+import { displayInk } from '../../canvas/utils/themeColors'
 import type { Tool } from '../../../types/drawing'
 
 const TOOL_OPTIONS: { value: Tool; label: string }[] = [
@@ -59,7 +61,7 @@ function MenuItem({
       aria-checked={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-11 items-center gap-2 rounded-[12px] px-3 text-left text-[14.5px] font-semibold transition hover:bg-surface-dim disabled:opacity-40 ${
+      className={`flex min-h-11 rounded-xl items-center gap-2 px-3 text-left text-[14.5px] font-semibold transition hover:bg-surface-dim disabled:opacity-40 ${
         danger ? 'text-danger' : pressed ? 'text-accent' : 'text-ink'
       }`}
     >
@@ -117,9 +119,9 @@ export function PracticeToolbar({
   isFullscreen: boolean
   onToggleFullscreen: () => void
 }) {
+  const dark = useDarkTheme()
   const current = Math.min(stepIndex, Math.max(stepsTotal - 1, 0))
-  // Pozycja menu na ekranie, null = zamknięte. Menu idzie przez portal do <body>:
-  // w panelu pełnego ekranu (overflow, z-index) było przycinane i chowało się pod kanwą.
+  // Portal poza panelem pełnoekranowym zapobiega przycinaniu menu.
   const [menuAt, setMenuAt] = useState<{ top: number; right: number } | null>(null)
   const isMoreOpen = menuAt !== null
   const setIsMoreOpen = (open: boolean) => {
@@ -195,8 +197,8 @@ export function PracticeToolbar({
 
       <Button variant="ghost" size="sm" onClick={onOpenBrush} aria-expanded={isBrushOpen} aria-controls="brush-panel">
         <span
-          className="h-3 w-3 rounded-full border-2 border-[rgb(255_255_255_/_0.3)]"
-          style={{ background: brushColor }}
+          className="h-3.5 w-3.5 rounded-full border border-ink/30"
+          style={{ background: displayInk(brushColor, dark) }}
           aria-hidden
         />
         Kolor
@@ -211,7 +213,7 @@ export function PracticeToolbar({
             ref={menuRef}
             role="menu"
             style={menuAt}
-            className="fixed z-[80] flex w-56 flex-col gap-1 rounded-[18px] border border-line bg-surface p-2 shadow-xl"
+            className="fixed z-[80] flex w-56 flex-col gap-1 border border-line bg-surface rounded-2xl p-2 shadow-[var(--shadow-float)]"
           >
             {onToggleLayers && (
               <MenuItem onClick={pick(onToggleLayers)} pressed={isLayersOpen}>

@@ -26,7 +26,7 @@ export function LayersDock({
 }) {
   return (
     <aside
-      className="w-[290px] max-w-[88%] shrink-0 overflow-auto rounded-[18px] border border-line bg-surface p-3.5"
+      className="w-[290px] max-w-[88%] shrink-0 overflow-auto border border-line bg-surface rounded-2xl p-3.5"
       aria-label="Warstwy"
     >
       <LayerPanel

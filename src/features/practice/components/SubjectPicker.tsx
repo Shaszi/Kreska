@@ -109,23 +109,23 @@ export function SubjectPicker({
           alt="Zdjęcie do zaznaczenia obiektu"
           onPointerDown={mode === 'tap' ? handleTap : undefined}
           draggable={false}
-          className="block max-h-[62vh] w-auto max-w-full cursor-crosshair rounded-[18px] select-none"
+          className="block max-h-[62vh] w-auto max-w-full cursor-crosshair select-none"
         />
         {mode === 'tap' && mask && (
-          <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full rounded-[18px]" />
+          <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full " />
         )}
         {mode === 'lasso' && (
           <LassoSurface width={image.naturalWidth} height={image.naturalHeight} loop={loop} onComplete={handleLasso} />
         )}
         {isWorking && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-[18px] bg-paper/40">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-paper/40">
             <Spinner className="h-8 w-8" />
           </div>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">
+        <p role="alert" className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">
           {error}
         </p>
       )}

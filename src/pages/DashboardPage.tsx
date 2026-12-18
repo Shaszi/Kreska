@@ -17,8 +17,8 @@ export function DashboardPage() {
   const isTodayDone = goal?.isTodayDone ?? activity.some((e) => e.day === today && e.completedCount > 0)
 
   return (
-    <div className="flex w-full flex-col gap-4 py-2 md:py-4">
-      {error && <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
+    <div className="flex w-full flex-col gap-4">
+      {error && <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{error}</p>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <StreakCard

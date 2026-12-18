@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mergeReferences } from './useReferenceGuide'
 import { WARMUPS } from '../warmups'
 import type { ReferenceDrawing } from '../../../types/drawing'
+
+vi.mock('../../../lib/supabase', () => ({ supabase: {} }))
 
 const reference = (id: string, name: string): ReferenceDrawing => ({
   id,

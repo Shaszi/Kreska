@@ -1,13 +1,10 @@
 import type { Layer, Stroke } from '../../../types/drawing'
 import { StrokeThumbnail } from '../../progress/components/StrokeThumbnail'
 
-// Baza bez kolorów. Każdy wariant podaje własne tło, ramkę i kolor tekstu — dopisywanie
-// drugiej klasy koloru do gotowej bazy rozstrzyga kolejność w wygenerowanym CSS, nie
-// kolejność w atrybucie, więc tekst potrafi wyjść niewidoczny.
-const miniBase = 'min-h-9 rounded-full border px-3 text-[13px] font-semibold disabled:opacity-35'
+const miniBase = 'min-h-9 rounded-xl border px-3 text-[13px] font-semibold disabled:opacity-35'
 const miniQuiet = `${miniBase} border-line-strong bg-transparent text-ink`
 const miniAdd = `${miniBase} border-accent bg-accent text-on-accent`
-const miniDanger = `${miniBase} border-[rgb(255_107_133_/_0.45)] bg-transparent text-danger`
+const miniDanger = `${miniBase} border-danger bg-transparent text-danger`
 
 function EyeIcon({ open }: { open: boolean }) {
   return (
@@ -37,8 +34,8 @@ function LockIcon({ locked }: { locked: boolean }) {
 }
 
 const CHECKER = {
-  backgroundColor: '#2b2662',
-  backgroundImage: 'conic-gradient(#36317a 25%, transparent 0 50%, #36317a 0 75%, transparent 0)',
+  backgroundColor: 'var(--sheet-background)',
+  backgroundImage: 'conic-gradient(var(--color-surface-dim) 25%, transparent 0 50%, var(--color-surface-dim) 0 75%, transparent 0)',
   backgroundSize: '12px 12px',
 }
 
@@ -70,18 +67,18 @@ function LayerRow({
   return (
     <li
       className={[
-        'rounded-[16px] border-2 p-1.5',
-        isActive ? 'border-violet bg-surface-dim' : 'border-transparent bg-paper-dim',
+        'border p-1.5',
+        isActive ? 'border-accent bg-accent-soft' : 'border-transparent bg-paper-dim',
       ].join(' ')}
     >
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={onSelect}
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[12px] p-0.5 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2.5 p-0.5 text-left"
           aria-pressed={isActive}
         >
-          <span className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[10px] ${dimmed}`} style={CHECKER}>
+          <span className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden ${dimmed}`} style={CHECKER}>
             {layer.strokes.length > 0 ? (
               <StrokeThumbnail strokes={layer.strokes} className="h-full w-full" />
             ) : null}
@@ -103,7 +100,7 @@ function LayerRow({
           onClick={onToggleVisible}
           aria-pressed={layer.visible}
           aria-label={layer.visible ? `Ukryj ${layer.name}` : `Pokaż ${layer.name}`}
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-ink-soft hover:bg-surface ${
+          className={`grid h-10 w-10 shrink-0 place-items-center text-ink-soft hover:bg-surface ${
             layer.visible ? '' : 'text-ink-faint opacity-55'
           }`}
         >
@@ -115,7 +112,7 @@ function LayerRow({
           onClick={onToggleLock}
           aria-pressed={layer.locked === true}
           aria-label={layer.locked ? `Odblokuj ${layer.name}` : `Zablokuj ${layer.name}`}
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] hover:bg-surface ${
+          className={`grid h-10 w-10 shrink-0 place-items-center hover:bg-surface ${
             layer.locked ? 'text-orange' : 'text-ink-faint opacity-55'
           }`}
         >
@@ -135,7 +132,7 @@ function LayerRow({
               max={100}
               value={Math.round(layer.opacity * 100)}
               onChange={(event) => onOpacity(Number(event.target.value) / 100)}
-              className="h-7 w-full cursor-pointer accent-[var(--color-violet)]"
+              className="h-7 w-full cursor-pointer"
             />
           </label>
           <div className="flex gap-1.5">
@@ -216,16 +213,16 @@ export function LayerPanel({
           />
         ))}
 
-        <li className="rounded-[16px] border-2 border-transparent bg-paper-dim p-1.5">
+        <li className="border border-transparent bg-paper-dim rounded-xl p-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[10px]" style={CHECKER}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden " style={CHECKER}>
               {guideStrokes.length > 0 ? <StrokeThumbnail strokes={guideStrokes} className="h-full w-full" /> : null}
             </span>
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[14.5px] font-semibold">Wzorzec</b>
               <small className="block text-[12.5px] text-ink-faint">zablokowany</small>
             </span>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-orange" aria-hidden>
+            <span className="grid h-10 w-10 shrink-0 place-items-center text-orange" aria-hidden>
               <LockIcon locked />
             </span>
           </div>
@@ -239,7 +236,7 @@ export function LayerPanel({
               max={100}
               value={Math.round(guideOpacity * 100)}
               onChange={(event) => onGuideOpacity(Number(event.target.value) / 100)}
-              className="h-7 w-full cursor-pointer accent-[var(--color-violet)]"
+              className="h-7 w-full cursor-pointer"
             />
           </label>
         </li>

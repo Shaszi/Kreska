@@ -8,13 +8,10 @@ import { AdminPage } from './pages/AdminPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { ModerationPage } from './pages/ModerationPage'
 import { DashboardPage } from './pages/DashboardPage'
-import { ImagePracticePage } from './pages/ImagePracticePage'
 import { LandingPage } from './pages/LandingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PracticePage } from './pages/PracticePage'
 import { ProgressPage } from './pages/ProgressPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { TeacherPage } from './pages/TeacherPage'
 
 const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
@@ -23,15 +20,25 @@ const router = createBrowserRouter([
   {
     path: '/app',
     element: <RequireAuth />,
+    hydrateFallbackElement: <p role="status">Ładowanie aplikacji…</p>,
     children: [
       {
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
-          { path: 'practice', element: <PracticePage /> },
-          { path: 'practice/image', element: <ImagePracticePage /> },
+          {
+            path: 'practice',
+            lazy: async () => ({ Component: (await import('./pages/PracticePage')).PracticePage }),
+          },
+          {
+            path: 'practice/image',
+            lazy: async () => ({ Component: (await import('./pages/ImagePracticePage')).ImagePracticePage }),
+          },
           { path: 'library', element: <LibraryPage /> },
-          { path: 'references', element: <TeacherPage /> },
+          {
+            path: 'references',
+            lazy: async () => ({ Component: (await import('./pages/TeacherPage')).TeacherPage }),
+          },
           {
             element: <RequireRole role="moderator" />,
             children: [{ path: 'moderation', element: <ModerationPage /> }],

@@ -24,7 +24,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] grid place-items-center bg-[rgb(13_11_32_/_0.72)] p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[80] grid place-items-center bg-black/50 p-4"
       role="presentation"
       onClick={onClose}
     >
@@ -32,12 +32,12 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`flex w-full flex-col gap-3 rounded-[22px] border border-line-strong bg-surface p-5 shadow-[var(--shadow-float)] ${
+        className={`flex w-full flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-5 shadow-[var(--shadow-float)] ${
           size === 'lg' ? 'max-h-[86vh] max-w-[940px]' : 'max-w-[380px]'
         }`}
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="modal-title" className="font-display text-[20px] font-bold leading-[1.15]">
+        <h2 id="modal-title" className="font-display text-[22px] font-semibold leading-[1.15]">
           {title}
         </h2>
         <div className={`text-[15px] text-ink-soft ${size === 'lg' ? 'min-h-0 flex-1 overflow-auto' : ''}`}>

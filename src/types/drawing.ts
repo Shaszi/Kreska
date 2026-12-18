@@ -41,13 +41,6 @@ export type Layer = {
   erases: EraseStamp[]
 }
 
-export type GuideType = 'line' | 'circle'
-
-export type Guide = {
-  id: string
-  strokes: Stroke[]
-}
-
 export type Publication = 'private' | 'pending' | 'public' | 'rejected'
 
 export type ReferenceDrawing = {

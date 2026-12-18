@@ -7,7 +7,7 @@ export function SketchIllustration({ className = '' }: { className?: string }) {
         @media (prefers-reduced-motion: reduce) { .sketch-draw { animation: none; stroke-dashoffset: 0; } }
       `}</style>
 
-      <g fill="none" strokeLinecap="round" className="stroke-accent" strokeWidth="1.5" strokeDasharray="6 7" opacity="0.7">
+      <g fill="none" strokeLinecap="round" stroke="var(--color-guide)" strokeWidth="1.5" strokeDasharray="6 7">
         <line x1="40" y1="160" x2="360" y2="160" />
         <line x1="200" y1="20" x2="200" y2="300" />
         <ellipse cx="200" cy="160" rx="110" ry="34" />

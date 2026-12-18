@@ -21,7 +21,7 @@ export function StrokeMeter({ live, finalCoverage }: { live: LiveProgress | null
         aria-valuetext={coverageWords(rounded)}
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-100 ease-out ${bar}`}
+          className={`h-full transition-[width] duration-100 ease-out ${bar}`}
           style={{ width: `${coverage}%` }}
         />
       </div>

@@ -36,7 +36,7 @@ export function PracticeLayout({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[60] flex gap-[18px] bg-paper-dim p-4 select-none [-webkit-touch-callout:none]'
+          ? 'fixed inset-0 z-[60] flex gap-[18px] bg-paper-dim rounded-xl p-4 select-none [-webkit-touch-callout:none]'
           : 'grid min-h-0 flex-1 gap-[18px] select-none [-webkit-touch-callout:none] lg:grid-cols-[minmax(0,1fr)_340px]'
       }
     >
@@ -44,7 +44,7 @@ export function PracticeLayout({
         {!isFullscreen && tools}
         {canvas}
         {floating && !isMenuOpen && (
-          <Button variant="secondary" className="absolute top-3 right-3 z-20 shadow-lg" onClick={() => setIsMenuOpen(true)}>
+          <Button variant="secondary" className="absolute top-3 right-3 z-20 shadow-[var(--shadow-float)]" onClick={() => setIsMenuOpen(true)}>
             Menu
           </Button>
         )}
@@ -57,7 +57,7 @@ export function PracticeLayout({
               ? // contain:size — panel oceny zmienia wysokość przy każdej kresce; gdyby niósł wysokość wiersza, strona skracała się pod ręką i przewijała do góry.
                 'flex min-w-0 flex-col gap-3.5 lg:overflow-y-auto lg:[contain:size]'
               : floating
-                ? 'absolute top-7 right-7 bottom-7 z-30 flex w-[380px] max-w-[calc(100%-56px)] flex-col gap-3.5 overflow-y-auto rounded-[22px] border border-line bg-surface p-3.5 shadow-xl'
+                ? 'absolute top-7 right-7 bottom-7 z-30 flex w-[380px] max-w-[calc(100%-56px)] flex-col gap-3.5 overflow-y-auto border border-line bg-surface rounded-2xl p-3.5 shadow-[var(--shadow-float)]'
                 : 'flex w-[380px] shrink-0 flex-col gap-3.5 overflow-y-auto'
           }
         >

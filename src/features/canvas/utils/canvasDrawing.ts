@@ -1,5 +1,6 @@
 import type { EraseStamp, Layer, Stroke } from '../../../types/drawing'
 import { IDENTITY_VIEW, type CanvasView } from './canvasPoint'
+import { DARK_SHEET, LIGHT_SHEET, displayInk } from './themeColors'
 
 type DrawStrokeOptions = {
   color: string
@@ -11,10 +12,8 @@ type DrawStrokeOptions = {
   view?: CanvasView
 }
 
-const GUIDE_START = '#3ee6a8'
-
-
 type RenderSceneOptions = {
+  dark?: boolean
   context: CanvasRenderingContext2D
   width: number
   height: number
@@ -31,6 +30,7 @@ type RenderSceneOptions = {
 }
 
 type ReplayLayerOptions = {
+  dark?: boolean
   color: string
   dpr: number
   width: number
@@ -107,8 +107,8 @@ export function drawStroke(
   if (points.length === 2) {
     context.lineTo(points[1].x, points[1].y)
   } else {
-    let mx = (points[0].x + points[1].x) / 2
-    let my = (points[0].y + points[1].y) / 2
+    const mx = (points[0].x + points[1].x) / 2
+    const my = (points[0].y + points[1].y) / 2
     context.lineTo(mx, my)
     for (let i = 1; i < points.length - 1; i++) {
       const nmx = (points[i].x + points[i + 1].x) / 2
@@ -124,7 +124,7 @@ export function drawStroke(
 export function drawGuideStroke(
   context: CanvasRenderingContext2D,
   stroke: Stroke,
-  options: { color: string; dpr: number; view?: CanvasView; dashOffset?: number; opacity?: number },
+  options: { color: string; dpr: number; view?: CanvasView; dashOffset?: number; opacity?: number; dark?: boolean },
 ): void {
   if (stroke.points.length === 0) return
 
@@ -150,7 +150,7 @@ export function drawGuideStroke(
   })
 
   const start = stroke.points[0]
-  configureContext(context, dpr, view, GUIDE_START, 1, opacity)
+  configureContext(context, dpr, view, options.dark ? DARK_SHEET.start : LIGHT_SHEET.start, 1, opacity)
   context.beginPath()
   context.arc(start.x, start.y, Math.max(3, stroke.brushSize * 1.15), 0, Math.PI * 2)
   context.fill()
@@ -184,7 +184,7 @@ function applyStamps(
 export function replayLayer(
   context: CanvasRenderingContext2D,
   layer: Layer,
-  { color, dpr, width, height, view = IDENTITY_VIEW }: ReplayLayerOptions,
+  { color, dpr, width, height, view = IDENTITY_VIEW, dark = false }: ReplayLayerOptions,
 ): void {
   clearAll(context, width, height, dpr)
 
@@ -200,7 +200,7 @@ export function replayLayer(
   for (let index = 0; index < layer.strokes.length; index += 1) {
     const stroke = layer.strokes[index]
     drawStroke(context, stroke, {
-      color: stroke.color ?? color,
+      color: displayInk(stroke.color ?? color, dark),
       alpha: stroke.opacity ?? 1,
       dpr,
       view,
@@ -231,6 +231,7 @@ export function compositeLayers(
 }
 
 export function renderCanvasScene({
+  dark = false,
   context,
   width,
   height,
@@ -250,6 +251,7 @@ export function renderCanvasScene({
   for (const stroke of referenceStrokes) {
     drawGuideStroke(context, stroke, {
       color: referenceStrokeColor,
+      dark,
       dpr,
       view,
       dashOffset: guideDashOffset,
@@ -261,7 +263,7 @@ export function renderCanvasScene({
 
   if (activeStroke) {
     drawStroke(context, activeStroke, {
-      color: activeStroke.color ?? userStrokeColor,
+      color: displayInk(activeStroke.color ?? userStrokeColor, dark),
       alpha: activeStroke.opacity ?? 1,
       dpr,
       view,

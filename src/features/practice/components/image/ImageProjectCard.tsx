@@ -30,8 +30,8 @@ export function ImageProjectCard({
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-[18px] border border-line bg-surface p-3">
-      <div className="grid aspect-[4/3] place-items-center rounded-[14px] bg-paper-dim">
+    <li className="flex flex-col gap-2 border border-line bg-surface rounded-2xl p-3">
+      <div className="sheet grid aspect-[4/3] place-items-center rounded-xl bg-paper-dim">
         {project.strokes.length > 0 ? (
           <StrokeThumbnail strokes={project.strokes} className="h-[80%] w-[80%]" />
         ) : (
@@ -59,7 +59,7 @@ export function ImageProjectCard({
         <div className="mt-auto flex gap-2">
           <Link
             to={`/app/practice/image?session=${project.id}`}
-            className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent transition hover:bg-accent-strong"
+            className="inline-flex min-h-9 flex-1 items-center justify-center btn-primary px-3.5 text-sm "
           >
             {project.isDone ? 'Otwórz' : 'Wróć do projektu'}
           </Link>

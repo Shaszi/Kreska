@@ -2,9 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 
 const MODEL = 'claude-haiku-5-5'
-// Haiku 5.5 myśli domyślnie, a myślenie wchodzi w max_tokens — przy 200 tokenach
-// odpowiedź skończyłaby się na `max_tokens` jeszcze przed pierwszym zdaniem.
-// Te zadania (opis z gotowych liczb, plan ze zdjęcia) nie potrzebują rozumowania.
+// Rezerwujemy budżet tokenów na odpowiedź dla użytkownika.
 const NO_THINKING = { type: 'disabled' } as const
 const PLAIN_TEXT =
   'Odpowiedz zwykłym tekstem, bez nagłówków, pogrubień ani innego formatowania Markdown. ' +
@@ -511,11 +509,6 @@ Pomiary: ${JSON.stringify(body.metrics)}`,
   }
 }
 
-/**
- * Mapuje błędy na odpowiedzi dla klienta. Klasy SDK sprawdzane od najbardziej szczegółowej:
- * ponowienie ma sens tylko przy 429 / przeciążeniu / sieci, przy błędzie konfiguracji — nie.
- * (SDK samo ponawia 408/409/429/5xx i błędy połączenia 2 razy, zanim błąd tu trafi.)
- */
 function toHttpError(error: unknown): HttpError {
   if (error instanceof HttpError) return error
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -561,6 +554,9 @@ Deno.serve(async (req) => {
     const body = (await req.json().catch(() => {
       throw new HttpError(400, 'Nieprawidłowe żądanie.', 'invalid_input')
     })) as AiRequest
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new HttpError(400, 'Nieprawidłowe żądanie.', 'invalid_input')
+    }
     return json(await handle(new Anthropic({ apiKey }), body))
   } catch (error) {
     const failure = toHttpError(error)

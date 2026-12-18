@@ -41,11 +41,12 @@ export function usePracticeSession(params: SessionParams | null): UsePracticeSes
     const current = paramsRef.current
     if (!current) return null
     if (!sessionIdRef.current) {
-      sessionIdRef.current = current.existingSessionId
+      const session = current.existingSessionId
         ? Promise.resolve(current.existingSessionId)
         : progressService.startSession(current)
-      sessionIdRef.current.catch(() => {
-        sessionIdRef.current = null
+      sessionIdRef.current = session
+      session.catch(() => {
+        if (sessionIdRef.current === session) sessionIdRef.current = null
       })
     }
     return sessionIdRef.current
@@ -111,7 +112,7 @@ export function usePracticeSession(params: SessionParams | null): UsePracticeSes
       } catch (error) {
         report(error)
       } finally {
-        reset()
+        if (sessionIdRef.current === session) reset()
       }
     },
     [ensureSession, report, reset],

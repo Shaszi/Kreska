@@ -7,13 +7,7 @@ export type Challenge = {
   minutes: number
 }
 
-/**
- * Wyzwanie dnia. Treść jest stała, a wybór deterministyczny z daty — ten sam dzień
- * daje to samo wyzwanie każdemu i po odświeżeniu strony.
- *
- * shortcut: lista jest wpisana w kod, bo w bazie nie ma tabeli wyzwań. Przenieść do
- * bazy, gdy wyzwania mają być redagowane bez wdrożenia albo liczyć się do nagród.
- */
+// Data wyznacza to samo wyzwanie dla wszystkich użytkowników.
 const CHALLENGES: Challenge[] = [
   {
     title: 'Elipsy w rzucie 3/4',

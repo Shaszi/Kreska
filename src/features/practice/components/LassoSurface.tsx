@@ -40,7 +40,7 @@ export function LassoSurface({
     <svg
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
-      className="absolute inset-0 h-full w-full cursor-crosshair touch-none rounded-[18px]"
+      className="absolute inset-0 h-full w-full cursor-crosshair touch-none "
       aria-label="Obrysuj obiekt, który chcesz narysować"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -61,8 +61,8 @@ export function LassoSurface({
       {shown && shown.length > 1 && (
         <polygon
           points={path}
-          fill={draft ? 'none' : 'rgb(62 230 168 / 0.35)'}
-          stroke="#3ee6a8"
+          fill={draft ? 'none' : 'rgb(8 117 111 / 0.18)'}
+          stroke="#08756f"
           strokeWidth={stroke}
           strokeLinejoin="round"
           strokeDasharray={draft ? `${stroke * 3} ${stroke * 2}` : undefined}

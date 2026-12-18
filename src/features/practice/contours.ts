@@ -11,8 +11,6 @@ export type ContourOptions = {
 }
 
 const DEFAULTS: Required<Omit<ContourOptions, 'minGapPx' | 'keep'>> = {
-  // Zmierzone na obrazkach testowych: 0.3–0.65 daje czysty obrys bez śmieci, poniżej
-  // wracają cienie, powyżej gubią się dłuższe kontury. 0.45 to środek tego przedziału.
   edgeQuantile: 0.45,
   minLengthPx: 40,
   simplifyEpsilonPx: 1.6,
