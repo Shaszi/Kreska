@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../components/buttonStyles'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '../../components/ui'
 import { useAuth } from './authContext'
@@ -6,8 +7,6 @@ export function RequireAuth() {
   const { user, isLoading, error } = useAuth()
   const location = useLocation()
 
-  // Błąd sprawdzania sesji dostaje własny ekran. Wcześniej taki przypadek kończył się
-  // spinnerem bez końca, bo isLoading nigdy nie schodziło.
   if (error && !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-4 text-center">
@@ -16,7 +15,7 @@ export function RequireAuth() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex min-h-12 items-center rounded-full bg-accent px-[22px] font-bold text-on-accent transition hover:bg-accent-strong"
+          className={`${buttonStyles.primary} inline-flex min-h-12 items-center px-[22px]`}
         >
           Odśwież stronę
         </button>
@@ -33,7 +32,6 @@ export function RequireAuth() {
   }
 
   if (!user) {
-    // Pełna lokalizacja, nie tylko pathname — inaczej parametry docelowej strony giną.
     const from = `${location.pathname}${location.search}${location.hash}`
     return <Navigate to="/login" replace state={{ from }} />
   }

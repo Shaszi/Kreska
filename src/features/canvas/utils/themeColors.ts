@@ -1,38 +1,31 @@
-import { useMemo } from 'react'
+import { blendHex, contrastRatio } from '../../../utils/contrast'
 
-/**
- * Kontekst 2D nie przyjmuje klas Tailwinda ani zmiennych CSS — potrzebuje konkretnego
- * koloru. Dlatego kolory płótna czytamy z tych samych tokenów, których używa interfejs,
- * zamiast powielać je jako literalne hexy, które rozjeżdżają się przy zmianie palety.
- */
-export function readCssColor(variable: string, fallback: string): string {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback
-  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim()
-  return value || fallback
+export const LIGHT_SHEET = { background: '#ffffff', guide: '#2268b4', start: '#1c7044' }
+export const DARK_SHEET = { background: '#141e30', guide: '#74baff', start: '#63e5a5' }
+export const DEFAULT_INK = '#111a2e'
+
+const darkSwatches: Record<string, string> = {
+  [DEFAULT_INK]: '#e8ecf5',
+  '#6b7078': '#abb6ca',
+  '#08756f': '#49d4c8',
+  '#2f8fc9': '#65ceff',
+  '#1c7044': '#76d498',
+  '#d4402c': '#ff897b',
+  '#b4480d': '#f6ab72',
+  '#6a3fb5': '#be9aff',
 }
 
-export type CanvasColors = {
-  ink: string
-  lineStrong: string
-  accent: string
-  success: string
-  warn: string
-  danger: string
-  violet: string
+// Zmiana dotyczy tylko podglądu. W modelu kreski pozostaje oryginalny kolor.
+export function displayInk(color: string, dark: boolean): string {
+  if (!dark) return color
+  const hex = color.toLowerCase()
+  if (hex === 'rgb(17, 26, 46)') return darkSwatches[DEFAULT_INK]
+  if (!/^#[a-f0-9]{6}$/.test(hex)) return color
+  if (darkSwatches[hex]) return darkSwatches[hex]
+  return contrastRatio(hex, DARK_SHEET.background) < 4.5 ? blendHex('#ffffff', hex, 0.6) : hex
 }
 
-/** Projekt jest jednomotywowy, więc tokeny czytamy raz — nie ma zmiany, która by to unieważniła. */
-export function useCanvasColors(): CanvasColors {
-  return useMemo(
-    () => ({
-      ink: readCssColor('--color-ink', '#f5f3ff'),
-      lineStrong: readCssColor('--color-line-strong', '#4b4590'),
-      accent: readCssColor('--color-accent', '#ffd84a'),
-      success: readCssColor('--color-success', '#3ee6a8'),
-      warn: readCssColor('--color-warn', '#ffa53d'),
-      danger: readCssColor('--color-danger', '#ff6b85'),
-      violet: readCssColor('--color-violet', '#9d7dff'),
-    }),
-    [],
-  )
+export function brushContrast(color: string, opacity: number, dark: boolean): number {
+  const { background } = dark ? DARK_SHEET : LIGHT_SHEET
+  return contrastRatio(blendHex(displayInk(color, dark), background, opacity), background)
 }

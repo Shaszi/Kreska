@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { strokeMetrics } from './aiStrokeAnalysis'
 import type { Issue, SegmentReport, StrokeEvaluation } from '../features/practice/utils/strokeEvaluation'
+
+vi.mock('../lib/supabase', () => ({ supabase: {} }))
 
 const issue = (kind: Issue['kind']): Issue => ({
   kind,
@@ -50,8 +52,6 @@ describe('strokeMetrics', () => {
     expect(metrics.segments[0].tremorPx).toBe(1.14)
   })
 
-  // Kolejność kluczy decyduje o treści promptu, bo payload idzie przez JSON.stringify.
-  // Ten sam ruch musi dawać ten sam prompt, inaczej nie da się porównać odpowiedzi.
   it('ma stałą kolejność pól', () => {
     expect(Object.keys(strokeMetrics(evaluation()))).toEqual([
       'score',

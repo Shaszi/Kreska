@@ -1,3 +1,4 @@
+import { buttonStyles } from '../components/buttonStyles'
 import { Link } from 'react-router-dom'
 
 export function NotFoundPage() {
@@ -8,7 +9,7 @@ export function NotFoundPage() {
       <p className="max-w-md text-ink-soft">Ten adres nie istnieje albo został przeniesiony.</p>
       <Link
         to="/"
-        className="mt-2 inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong"
+        className={`${buttonStyles.primary} mt-2 inline-flex min-h-11 items-center px-4 text-[15px]`}
       >
         Strona główna
       </Link>

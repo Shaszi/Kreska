@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../../components/buttonStyles'
 import { useState, type FormEvent } from 'react'
 
 const PRESETS = [7, 14, 30, 60, 100]
@@ -32,9 +33,9 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-[22px] border border-line bg-surface p-[18px] sm:p-6">
-      <p className="text-[22px] font-bold tracking-[-0.01em] text-ink">Ile dni chcesz ćwiczyć?</p>
-      <p className="mt-1 max-w-xl text-ink-faint">
+    <form onSubmit={handleSubmit} className="border border-line bg-surface rounded-2xl p-[18px] sm:p-6">
+      <p className="font-display text-[24px] font-semibold leading-tight text-ink">Ile dni chcesz ćwiczyć?</p>
+      <p className="mt-1 max-w-xl text-ink-soft">
         Dzień liczy się, gdy ukończysz w nim co najmniej jeden rysunek. Postęp liczony jest od dziś.
       </p>
 
@@ -45,10 +46,10 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
             type="button"
             onClick={() => setDays(preset)}
             className={[
-              'min-h-11 rounded-full border px-4 font-mono text-sm font-medium transition',
+              'min-h-11 rounded-xl border px-4 font-mono text-sm font-medium transition',
               days === preset
                 ? 'border-accent bg-accent text-on-accent'
-                : 'border-ink-faint bg-surface text-ink-soft hover:bg-surface-dim',
+                : 'border-line-strong bg-paper-dim text-ink-soft hover:border-line-strong hover:text-ink',
             ].join(' ')}
           >
             {preset} dni
@@ -63,7 +64,7 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
           max={365}
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="w-full max-w-md accent-[var(--color-accent)]"
+          className="h-4 w-full max-w-md cursor-pointer"
           aria-label="Liczba dni"
         />
         <input
@@ -72,7 +73,7 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
           max={365}
           value={days}
           onChange={(e) => setDays(Math.min(365, Math.max(1, Number(e.target.value) || 1)))}
-          className="min-h-11 w-24 rounded-full border border-ink-faint bg-surface px-2 text-center font-mono focus:border-accent focus:outline-none"
+          className="min-h-11 rounded-xl w-24 border border-line-strong bg-paper-dim px-2 text-center font-mono hover:border-line-strong focus:border-accent focus:outline-none"
           aria-label="Liczba dni (pole liczbowe)"
         />
       </div>
@@ -83,12 +84,12 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
         <button
           type="submit"
           disabled={isSaving}
-          className="min-h-11 rounded-full bg-accent px-4 text-[15px] font-semibold text-on-accent transition hover:bg-accent-strong disabled:opacity-60"
+          className={`${buttonStyles.primary} min-h-11 px-4 text-[15px] disabled:opacity-60`}
         >
           Ustaw cel: {days} dni
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="min-h-11 rounded-full border border-ink-faint bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-surface-dim">
+          <button type="button" onClick={onCancel} className={`${buttonStyles.secondary} min-h-11 px-4 text-[15px]`}>
             Anuluj
           </button>
         )}
@@ -97,7 +98,7 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
             type="button"
             disabled={isSaving}
             onClick={() => run(onClear)}
-            className="ml-auto min-h-11 rounded-full px-3 text-sm font-semibold text-ink-faint hover:bg-danger-soft hover:text-danger"
+            className="ml-auto min-h-11 rounded-xl px-3 text-sm font-semibold text-ink-faint hover:bg-danger-soft hover:text-danger"
           >
             Usuń cel
           </button>

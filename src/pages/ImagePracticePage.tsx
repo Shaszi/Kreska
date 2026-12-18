@@ -1,39 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRightIcon, ImageIcon } from '../components/icons'
-import { ControlBar } from '../components/ControlBar'
-import { Button, PageHeader, Spinner, TypingDots } from '../components/ui'
+import { useSearchParams } from 'react-router-dom'
+import { Button, PageHeader } from '../components/ui'
+import { BrushPanel } from '../features/canvas/components/BrushPanel'
+import { useBrushSettings } from '../features/canvas/hooks/useBrushSettings'
+import { NextStepButton } from '../features/practice/components/NextStepButton'
+import { PracticeLayout } from '../features/practice/components/PracticeLayout'
+import { PracticeToolbar } from '../features/practice/components/PracticeToolbar'
+import { ImageProjectList } from '../features/practice/components/image/ImageProjectList'
+import { ImageAnalyzingScreen, ImageDoneScreen } from '../features/practice/components/image/ImageStatusScreens'
+import { PhotoDropzone } from '../features/practice/components/image/PhotoDropzone'
+import { StepCard } from '../features/practice/components/image/StepCard'
+import { PartLayersPanel } from '../features/practice/components/image/PartLayersPanel'
+import { partLayers, type PartView } from '../features/practice/parts/partLayers'
+import { ACCEPTED_TYPES, readFileAsBase64, readPixels, type LoadedPhoto } from '../features/practice/utils/photoFile'
+import { StrokeMeter } from '../features/practice/components/StrokeMeter'
+import { SubjectPicker } from '../features/practice/components/SubjectPicker'
+import type { SubjectMask } from '../features/practice/subjectMask'
+import { usePracticeAnalysis } from '../features/practice/hooks/usePracticeAnalysis'
+import { FeedbackPanel } from '../components/FeedbackPanel'
 import { DrawingCanvas } from '../features/canvas/components/DrawingCanvas'
 import { useSmoothingSettings } from '../features/canvas/hooks/useSmoothingSettings'
-import { StrokeThumbnail } from '../features/progress/components/StrokeThumbnail'
 import { usePracticeSession } from '../features/progress/hooks/usePracticeSession'
-import { useSingleLayer } from '../features/canvas/hooks/useLayers'
+import { photoService, downscaleToJpeg } from '../features/progress/services/photoService'
+import { progressService } from '../features/progress/services/progressService'
 import { useStrokes } from '../hooks/useStrokes'
 import {
   analyzeStrokeAgainstImage,
-  generateImageSteps,
+  buildContourCourse,
+  readImageSize,
   type ImageGuideStep,
   type SupportedMediaType,
 } from '../services/aiImageGuide'
 import { describeAiError } from '../services/aiClient'
 import type { Point, Stroke, Tool } from '../types/drawing'
 import { eraseAtPoint } from '../utils/eraser'
+import { useAppSettings } from '../features/settings/settingsContext'
+import type { CanvasControls } from '../features/canvas/hooks/useCanvas'
+import { TouchGestureHint } from '../features/practice/components/TouchGestureHint'
+import { pathLength } from '../features/practice/contours'
 
-type Phase = 'upload' | 'analyzing' | 'practicing' | 'done'
-
-const ACCEPTED_TYPES: SupportedMediaType[] = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-
-function readFileAsBase64(file: File): Promise<{ base64: string; mediaType: SupportedMediaType }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      const result = reader.result as string
-      resolve({ base64: result.split(',')[1], mediaType: file.type as SupportedMediaType })
-    }
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
-}
+type Phase = 'upload' | 'select' | 'analyzing' | 'practicing' | 'done'
 
 export function ImagePracticePage() {
   const [phase, setPhase] = useState<Phase>('upload')
@@ -43,32 +49,89 @@ export function ImagePracticePage() {
   const [steps, setSteps] = useState<ImageGuideStep[]>([])
   const [stepIndex, setStepIndex] = useState(0)
   const [analyzeError, setAnalyzeError] = useState<string | null>(null)
-  const [isDragging, setIsDragging] = useState(false)
   const [imageName, setImageName] = useState('')
+  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null)
+  const [loadedPhoto, setLoadedPhoto] = useState<LoadedPhoto | null>(null)
 
-  const [brushSize, setBrushSize] = useState(5)
+  const { brush, setBrush } = useBrushSettings()
+  const [isBrushOpen, setIsBrushOpen] = useState(false)
+  const [isLayersOpen, setIsLayersOpen] = useState(false)
+  const [partViews, setPartViews] = useState<Record<string, PartView>>({})
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const [tool, setTool] = useState<Tool>('brush')
-  const { smoothing, setSmoothing } = useSmoothingSettings()
+  const { smoothing } = useSmoothingSettings()
+  const { settings } = useAppSettings()
+  const canvasControls = useRef<CanvasControls | null>(null)
   const [isAnalyzingAI, setIsAnalyzingAI] = useState(false)
   const [aiFeedback, setAiFeedback] = useState<string | null>(null)
-  const [awaitingNext, setAwaitingNext] = useState(false)
+  const attemptRef = useRef(0)
+  const [photoPath, setPhotoPath] = useState<string | null>(null)
+  const [resumedSessionId, setResumedSessionId] = useState<string | null>(null)
+  const [searchParams] = useSearchParams()
 
   const {
-    strokes, addStroke, undoStroke, redoStroke, clearStrokes,
+    strokes, addStroke, undoStroke, redoStroke, clearStrokes, replaceStrokes,
     beginEraseSession, eraseInSession, endEraseSession, canUndo, canRedo,
   } = useStrokes()
-  const canvasLayers = useSingleLayer(strokes)
-
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const sessionParams = useMemo(
     () =>
       steps.length > 0
-        ? { mode: 'image' as const, title: imageName || 'Rysunek ze zdjęcia', stepsTotal: steps.length }
+        ? {
+            mode: 'image' as const,
+            title: imageName || 'Rysunek ze zdjęcia',
+            stepsTotal: steps.length,
+            photoPath,
+            course: steps,
+            existingSessionId: resumedSessionId,
+          }
         : null,
-    [imageName, steps.length],
+    [imageName, photoPath, resumedSessionId, steps],
   )
-  const { recordAttempt, complete: completeSession, reset: resetSession, saveError } = usePracticeSession(sessionParams)
+  const { recordAttempt, complete: completeSession, reset: resetSession, saveProgress, rename: renameSession, saveError } =
+    usePracticeSession(sessionParams)
+
+  const sessionParam = searchParams.get('session')
+  const restoredRef = useRef<string | null>(null)
+  // Zmiana replaceStrokes nie może przerwać wczytywania projektu po ustawieniu restoredRef.
+  const replaceStrokesRef = useRef(replaceStrokes)
+  useEffect(() => {
+    replaceStrokesRef.current = replaceStrokes
+  }, [replaceStrokes])
+
+  useEffect(() => {
+    if (!sessionParam || restoredRef.current === sessionParam) return
+    restoredRef.current = sessionParam
+
+    setPhase('analyzing')
+    progressService
+      .getProject(sessionParam)
+      .then(async (project) => {
+        if (!project?.course || project.course.length === 0) {
+          setAnalyzeError('Nie znaleziono tego projektu albo nie da się go wznowić.')
+          setPhase('upload')
+          return
+        }
+        const url = project.photoPath ? await photoService.signedUrl(project.photoPath) : null
+        const course = project.course as ImageGuideStep[]
+
+        setImageName(project.title)
+        setPhotoPath(project.photoPath)
+        setResumedSessionId(sessionParam)
+        setSteps(course)
+        setStepIndex(Math.min(project.stepIndex, course.length - 1))
+        replaceStrokesRef.current(project.strokes)
+        if (url) {
+          setImageUrl(url)
+          setImageSize(await readImageSize(url))
+        }
+        setPhase('practicing')
+      })
+      .catch(() => {
+        setAnalyzeError('Nie udało się otworzyć projektu.')
+        setPhase('upload')
+      })
+  }, [sessionParam])
 
   const processFile = useCallback(async (file: File) => {
     if (!ACCEPTED_TYPES.includes(file.type as SupportedMediaType)) {
@@ -76,82 +139,119 @@ export function ImagePracticePage() {
       return
     }
     setAnalyzeError(null)
-    setPhase('analyzing')
     try {
       const { base64, mediaType: mt } = await readFileAsBase64(file)
-      setImageUrl(URL.createObjectURL(file))
+      const url = URL.createObjectURL(file)
+      const loaded = await readPixels(url)
+      setImageUrl(url)
+      setImageSize({ width: loaded.width, height: loaded.height })
       setImageBase64(base64)
       setMediaType(mt)
       setImageName(file.name.replace(/\.[^.]+$/, ''))
-      const generatedSteps = await generateImageSteps(base64, mt)
-      setSteps(generatedSteps)
-      setStepIndex(0)
-      setPhase('practicing')
+      setLoadedPhoto(loaded)
+      setPhase('select')
     } catch (error) {
       setAnalyzeError(describeAiError(error))
       setPhase('upload')
     }
   }, [])
 
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) processFile(f) },
-    [processFile],
-  )
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault(); setIsDragging(false)
-    const f = e.dataTransfer.files[0]; if (f) processFile(f)
-  }, [processFile])
-  const handleDragOver = useCallback((e: React.DragEvent) => { e.preventDefault(); setIsDragging(true) }, [])
-  const handleDragLeave = useCallback(() => setIsDragging(false), [])
+  const buildCourse = useCallback(async (mask: SubjectMask | null) => {
+    if (!loadedPhoto) return
+    const { pixels, width, height, image } = loadedPhoto
+    setAnalyzeError(null)
+    setPhase('analyzing')
+    try {
+      const generatedSteps = await buildContourCourse(pixels, width, height, imageBase64, mediaType, image, mask)
+      const stored = await photoService.upload(await downscaleToJpeg(image)).catch(() => null)
+      setPhotoPath(stored)
+      setResumedSessionId(null)
+      setSteps(generatedSteps)
+      setStepIndex(0)
+      setPhase('practicing')
+    } catch (error) {
+      setAnalyzeError(describeAiError(error))
+      setPhase('select')
+    }
+  }, [imageBase64, loadedPhoto, mediaType])
+
 
   const currentStep = steps[stepIndex] ?? null
+  const canvasLayers = useMemo(() => partLayers(strokes, steps, partViews), [strokes, steps, partViews])
+  const fitBounds = useMemo(
+    () => (imageSize ? { minX: 0, minY: 0, maxX: imageSize.width, maxY: imageSize.height } : null),
+    [imageSize],
+  )
+  const guideStroke = currentStep?.strokes[0] ?? null
+  const stepStrokes = useMemo(() => strokes.filter((stroke) => stroke.stepIndex === stepIndex), [strokes, stepIndex])
+  const { evaluation, live, stepProgress, analyzeActiveStroke, evaluateWithStroke, resetLive } =
+    usePracticeAnalysis(guideStroke, stepStrokes)
+  const awaitingNext = Boolean(evaluation && !evaluation.tooShort)
 
   const handleEraseAtPoint = useCallback(
-    (point: Point) => { eraseInSession((prev) => eraseAtPoint(prev, point.x, point.y, brushSize)) },
-    [brushSize, eraseInSession],
+    (point: Point) => { eraseInSession((prev) => eraseAtPoint(prev, point.x, point.y, brush.width)) },
+    [brush.width, eraseInSession],
   )
 
-  const handleStrokeComplete = useCallback(async (stroke: Stroke) => {
-    addStroke(stroke)
+  const handleStrokeComplete = useCallback(async (stroke: Stroke, rawPoints: Point[]) => {
+    // Stuknięcie bez ruchu nie jest kreską — nie trafia na płótno ani do oceny.
+    if (stroke.points.length < 2 || pathLength(stroke.points) < 3) return
+    const tagged = { ...stroke, stepIndex }
+    addStroke(tagged)
     if (!currentStep) return
+    const result = evaluateWithStroke(tagged, rawPoints)
+    if (!result || result.evaluation.tooShort) return
+
     setIsAnalyzingAI(true)
-    setAiFeedback(null)
-    setAwaitingNext(false)
+    const attempt = ++attemptRef.current
     let feedback: string | null = null
     try {
       feedback = await analyzeStrokeAgainstImage(
-        strokes, stroke, imageBase64, mediaType, currentStep.title, currentStep.description,
+        strokes.filter((item) => item.stepIndex !== stepIndex),
+        [...stepStrokes, tagged],
+        imageBase64, mediaType, currentStep.title, currentStep.description,
       )
-      setAiFeedback(feedback)
+      if (attemptRef.current === attempt) setAiFeedback(feedback)
     } finally {
-      setIsAnalyzingAI(false)
-      setAwaitingNext(true)
-      recordAttempt({ stepIndex, stroke, score: null, aiFeedback: feedback })
+      if (attemptRef.current === attempt) setIsAnalyzingAI(false)
+      recordAttempt({
+        stepIndex,
+        stroke: result.stroke,
+        score: result.evaluation.score,
+        feedback: result.evaluation.summary,
+        aiFeedback: feedback,
+      })
     }
-  }, [addStroke, currentStep, strokes, imageBase64, mediaType, recordAttempt, stepIndex])
+  }, [addStroke, currentStep, evaluateWithStroke, strokes, stepStrokes, imageBase64, mediaType, recordAttempt, stepIndex])
 
   const handleNextStep = useCallback(() => {
     if (stepIndex >= steps.length - 1) { setPhase('done'); completeSession(strokes); return }
+    attemptRef.current++
+    saveProgress(stepIndex + 1, strokes)
     setStepIndex((i) => i + 1)
     setAiFeedback(null)
-    setAwaitingNext(false)
-  }, [stepIndex, steps.length, completeSession, strokes])
+    setIsAnalyzingAI(false)
+    resetLive()
+  }, [stepIndex, steps.length, completeSession, resetLive, saveProgress, strokes])
 
   const handleRetry = useCallback(() => {
-    undoStroke(); setAiFeedback(null); setAwaitingNext(false); setIsAnalyzingAI(false)
-  }, [undoStroke])
+    attemptRef.current++
+    replaceStrokes(strokes.filter((stroke) => stroke.stepIndex !== stepIndex))
+    setAiFeedback(null); setIsAnalyzingAI(false); resetLive()
+  }, [replaceStrokes, resetLive, stepIndex, strokes])
 
   const handleUndo = useCallback(() => {
-    undoStroke(); setAiFeedback(null); setAwaitingNext(false)
+    attemptRef.current++
+    undoStroke(); setAiFeedback(null); setIsAnalyzingAI(false)
   }, [undoStroke])
 
   const handleClear = useCallback(() => {
-    clearStrokes(); setAiFeedback(null); setAwaitingNext(false); setIsAnalyzingAI(false); setStepIndex(0); resetSession()
+    clearStrokes(); setAiFeedback(null); setIsAnalyzingAI(false); setStepIndex(0); resetSession()
   }, [clearStrokes, resetSession])
 
   const resetAll = useCallback(() => {
-    setPhase('upload'); setImageUrl(null); setImageBase64(''); setSteps([])
-    clearStrokes(); setAiFeedback(null); setAwaitingNext(false); setStepIndex(0); resetSession()
+    setPhase('upload'); setImageUrl(null); setImageBase64(''); setSteps([]); setImageSize(null); setLoadedPhoto(null)
+    clearStrokes(); setAiFeedback(null); setStepIndex(0); resetSession()
   }, [clearStrokes, resetSession])
 
   useEffect(() => {
@@ -165,10 +265,6 @@ export function ImagePracticePage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [canUndo, canRedo, handleUndo, redoStroke])
 
-  // Shared wrapper — full-height card holding the canvas and floating panels
-  const fullArea = 'relative flex min-h-[600px] flex-1 overflow-hidden rounded-[22px] border border-line bg-surface'
-
-  // --- Upload phase ---
   if (phase === 'upload') {
     return (
       <section className="flex w-full flex-1 flex-col gap-6">
@@ -176,185 +272,169 @@ export function ImagePracticePage() {
           title="Rysuj ze zdjęcia"
           description="Wgraj zdjęcie, a AI rozpisze je na kroki — od głównych brył do detali — i oceni każdy etap."
         />
-        <div
-          role="button"
-          tabIndex={0}
-          onDrop={handleDrop}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onClick={() => fileInputRef.current?.click()}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click() }}
-          className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-[22px] border-2 border-dashed px-6 py-20 text-center transition ${
-            isDragging ? 'border-accent bg-accent-soft/40' : 'border-ink-faint bg-surface hover:border-accent hover:bg-accent-soft/40'
-          }`}
-        >
-          <span className="flex h-14 w-14 items-center justify-center rounded-[22px] bg-paper-dim text-ink">
-            <ImageIcon className="h-7 w-7" />
-          </span>
-          <div>
-            <p className="font-medium text-ink">Przeciągnij zdjęcie tutaj albo kliknij, żeby wybrać plik</p>
-            <p className="mt-1 text-sm text-ink-faint">JPG, PNG, WebP lub GIF</p>
-          </div>
-          <input ref={fileInputRef} type="file" accept={ACCEPTED_TYPES.join(',')} className="hidden" onChange={handleFileChange} />
-        </div>
+        <PhotoDropzone onFile={processFile} />
         {analyzeError && (
-          <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
+          <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
         )}
+
+        <ImageProjectList />
       </section>
     )
   }
 
-  // --- Analyzing phase ---
-  if (phase === 'analyzing') {
+  if (phase === 'select' && imageUrl && loadedPhoto) {
     return (
-      <section className="flex w-full flex-1 flex-col items-center justify-center gap-4 text-center">
-        <Spinner className="h-8 w-8" />
-        <div>
-          <p className="text-[22px] font-bold text-ink">Analizuję zdjęcie</p>
-          <p className="mt-1 text-ink-soft">AI przygotowuje plan rysowania krok po kroku.</p>
-        </div>
-      </section>
+      <>
+        {analyzeError && (
+          <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{analyzeError}</p>
+        )}
+        <SubjectPicker imageUrl={imageUrl} image={loadedPhoto.image} onConfirm={buildCourse} onCancel={resetAll} />
+      </>
     )
   }
 
-  // --- Done phase ---
+  if (phase === 'analyzing') return <ImageAnalyzingScreen />
+
   if (phase === 'done') {
     return (
-      <section className="flex w-full flex-1 flex-col items-center justify-center gap-8 py-8 text-center">
-        <div className="flex items-center gap-4">
-          {imageUrl && (
-            <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-32 w-32 rounded-[22px] border border-line object-cover sm:h-40 sm:w-40" />
-          )}
-          <div className="h-32 w-32 rounded-[22px] border border-line bg-surface p-3 sm:h-40 sm:w-40">
-            <StrokeThumbnail strokes={strokes} className="h-full w-full" />
-          </div>
-        </div>
-        <div>
-          <h2 className="text-[26px] font-bold tracking-[-0.01em] text-ink">Rysunek ukończony</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-soft">
-            Wszystkie kroki ({steps.length}) za Tobą. Rysunek zapisał się w historii i liczy się do dzisiejszego celu.
-          </p>
-          {saveError && <p className="mt-2 text-sm text-danger">{saveError}</p>}
-        </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Link
-            to="/app/progress"
-            className="flex min-h-11 items-center rounded-full border border-ink-faint bg-surface px-4 text-[15px] font-semibold text-ink transition hover:bg-surface-dim"
-          >
-            Zobacz postęp
-          </Link>
-          <Button variant="primary" onClick={resetAll}>
-            Wgraj nowe zdjęcie
-          </Button>
-        </div>
-      </section>
+      <ImageDoneScreen imageUrl={imageUrl} strokes={strokes} stepsTotal={steps.length} saveError={saveError} onRestart={resetAll} />
     )
   }
 
-  // --- Practicing phase — full-screen canvas with floating panels ---
-  const canProceed = awaitingNext && !isAnalyzingAI
-  const canRetry = awaitingNext && !isAnalyzingAI && canUndo
+  const canProceed = awaitingNext
+  const canRetry = stepStrokes.length > 0
   const isLastStep = stepIndex >= steps.length - 1
-  const floating =
-    'rounded-full border border-line bg-surface/[0.88] shadow-[var(--shadow-float)] backdrop-blur-[10px]'
 
   return (
-    <section className={fullArea}>
-      {/* Canvas fills entire area via absolute positioning */}
-      <div className="absolute inset-0 [&>div]:rounded-none [&>div]:border-0">
-        <DrawingCanvas
-          layers={canvasLayers}
-          brushSize={brushSize}
-          tool={tool}
-          smoothing={smoothing}
-          onStrokeComplete={handleStrokeComplete}
-          onEraseStart={beginEraseSession}
-          onEraseAtPoint={handleEraseAtPoint}
-          onEraseEnd={endEraseSession}
-          showCursorPreview
-          backgroundImageUrl={imageUrl ?? undefined}
-        />
-      </div>
-
-      {/* TOP: toolbar + step progress */}
-      <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-wrap items-start justify-between gap-2">
-        <ControlBar
-          className="pointer-events-auto"
-          chromeClassName={`px-2.5 py-2 ${floating}`}
-          brushSize={brushSize}
-          onBrushSizeChange={setBrushSize}
-          minBrushSize={2}
-          maxBrushSize={30}
-          tool={tool}
-          onToolChange={setTool}
-          smoothing={smoothing}
-          onSmoothingChange={setSmoothing}
-          onUndo={handleUndo}
-          onRedo={redoStroke}
-          onClear={handleClear}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          extraControls={
-            <Button variant="ghost" size="sm" onClick={resetAll}>Zmień zdjęcie</Button>
-          }
-        />
-
-        <div className={`pointer-events-auto flex items-center gap-3 px-2.5 py-2 ${floating}`}>
-          {imageUrl && <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-9 w-9 rounded-[12px] object-cover" />}
-          <div className="min-w-0">
-            <p className="font-mono text-xs uppercase tracking-[0.04em] text-ink-faint">Krok {stepIndex + 1} z {steps.length}</p>
-            <div className="mt-1 flex gap-[3px]">
-              {steps.map((step, index) => (
-                <span
-                  key={step.id}
-                  className={`h-1.5 rounded-full transition-all ${
-                    index < stepIndex ? 'w-4 bg-success' : index === stepIndex ? 'w-[26px] bg-accent' : 'w-4 bg-surface-dim'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* BOTTOM: step instruction + AI feedback */}
-      <div className={`absolute inset-x-4 bottom-4 z-10 overflow-hidden ${floating}`}>
-        {currentStep && (
-          <div className="border-b border-line px-4 py-3">
-            <p className="text-[13px] font-medium text-accent-strong">{currentStep.title}</p>
-            <p className="mt-0.5 text-[15px] text-ink">{currentStep.description}</p>
-          </div>
+    <section className="flex min-h-0 w-full flex-1 flex-col gap-4">
+      <PageHeader
+        title="Rysunek ze zdjęcia"
+        description="Poprowadź rękę po podświetlonej linii — to krok z planu, który AI zrobiło z Twojego zdjęcia."
+      >
+        {imageUrl && (
+          <img src={imageUrl} alt="Zdjęcie wzorcowe" className="h-10 w-10 object-cover" />
         )}
+        <Button variant="ghost" size="sm" onClick={resetAll}>
+          Zmień zdjęcie
+        </Button>
+      </PageHeader>
 
-        <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] text-ink-faint">Komentarz</p>
-            {isAnalyzingAI ? (
-              <div className="mt-1 flex items-center gap-2 text-ink-soft">
-                <TypingDots />
-                {/* Tu model naprawdę pracuje — to nie animacja odsłonięcia jak w trybie z wzorcem. */}
-                <span className="text-sm">Model analizuje tę kreskę…</span>
+      {saveError && (
+        <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{saveError}</p>
+      )}
+
+      <PracticeLayout
+        isFullscreen={isFullscreen}
+        tools={
+          <>
+          <div className="relative">
+            <PracticeToolbar
+              tool={tool}
+              onToolChange={setTool}
+              title={imageName}
+              onRenameTitle={async (title) => {
+                if (!title.trim()) throw new Error('Nazwa nie może być pusta.')
+                setImageName(await renameSession(title))
+              }}
+              stepIndex={stepIndex}
+              stepsTotal={steps.length}
+              stepNoun="Krok"
+              onOpenBrush={() => setIsBrushOpen((open) => !open)}
+              isLayersOpen={isLayersOpen}
+              onToggleLayers={() => {
+                setIsLayersOpen((open) => !open)
+                setIsBrushOpen(false)
+              }}
+              isBrushOpen={isBrushOpen}
+              brushColor={brush.color}
+              onUndo={handleUndo}
+              onRedo={redoStroke}
+              onClear={handleClear}
+              onRotate={(degrees) => canvasControls.current?.rotateBy(degrees)}
+              onResetRotation={() => canvasControls.current?.resetRotation()}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => setIsFullscreen((open) => !open)}
+            />
+            {isBrushOpen && (
+              <div className="absolute top-full right-0 z-20 mt-2">
+                <BrushPanel brush={brush} onChange={setBrush} />
               </div>
-            ) : (
-              <p className={`mt-0.5 text-sm leading-relaxed ${aiFeedback ? 'text-ink' : 'text-ink-faint'}`}>
-                {aiFeedback ?? 'Narysuj ten krok, a pojawi się tu ocena.'}
-              </p>
             )}
           </div>
 
-          {(canProceed || canRetry) && (
-            <div className="flex shrink-0 gap-2">
-              {canRetry && <Button onClick={handleRetry}>Jeszcze raz</Button>}
-              {canProceed && (
-                <Button variant="primary" onClick={handleNextStep}>
-                  {isLastStep ? 'Zakończ' : 'Następny krok'}
-                  {!isLastStep && <ArrowRightIcon className="h-4 w-4" />}
-                </Button>
-              )}
-            </div>
+          <TouchGestureHint />
+
+          {guideStroke && (
+            <StrokeMeter
+              live={live}
+              finalCoverage={stepProgress?.coverage ?? null}
+            />
           )}
-        </div>
-      </div>
+
+          </>
+        }
+        canvas={
+          <div className="relative flex min-h-[420px] flex-1 gap-3.5">
+            {isLayersOpen && (
+              <PartLayersPanel
+                layers={canvasLayers}
+                currentPartId={currentStep?.part?.id ?? null}
+                onChange={(partId, view) => setPartViews((views) => ({ ...views, [partId]: view }))}
+              />
+            )}
+            <div className="relative min-w-0 flex-1">
+            <DrawingCanvas
+              layers={canvasLayers}
+              referenceStrokes={currentStep?.strokes ?? []}
+              fitBounds={fitBounds}
+              followGuide={settings.followGuide}
+              penOnly={settings.penOnly}
+              allowRotation={settings.rotateGesture}
+              guideOpacity={settings.guideOpacity}
+              onUndoGesture={settings.tapGestures ? handleUndo : undefined}
+              onRedoGesture={settings.tapGestures ? redoStroke : undefined}
+              controlsRef={canvasControls}
+              backgroundImageSize={imageSize}
+              brushSize={brush.width}
+              brushOpacity={brush.opacity}
+              userStrokeColor={brush.color}
+              tool={tool}
+              smoothing={smoothing}
+              onStrokeComplete={handleStrokeComplete}
+              onEraseStart={beginEraseSession}
+              onEraseAtPoint={handleEraseAtPoint}
+              onEraseEnd={endEraseSession}
+              onActiveStrokeChange={analyzeActiveStroke}
+              showCursorPreview
+              backgroundImageUrl={imageUrl ?? undefined}
+            />
+            {canProceed && <NextStepButton isLast={isLastStep} label="Następny krok" onClick={handleNextStep} />}
+            </div>
+          </div>
+        }
+        panel={
+          <>
+          <StepCard steps={steps} stepIndex={stepIndex} />
+
+          <FeedbackPanel
+            evaluation={evaluation}
+            live={live}
+            canProceed={canProceed}
+            canRetry={canRetry}
+            isLastStroke={isLastStep}
+            onNextStroke={handleNextStep}
+            onRetry={handleRetry}
+            emptyText="Narysuj ten krok po podświetlonej linii, a pojawi się tu ocena."
+            nextLabel="Następny krok"
+            commentText={aiFeedback}
+            isCommentPending={isAnalyzingAI}
+          />
+          </>
+        }
+      />
     </section>
   )
 }
+

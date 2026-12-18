@@ -1,15 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
-import { useCanvas } from '../hooks/useCanvas'
-import type { GuideType, Layer, Point, SmoothingSettings, Stroke, Tool } from '../../../types/drawing'
+import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react'
+import { useCanvas, type CanvasControls } from '../hooks/useCanvas'
+import type { Layer, Point, SmoothingSettings, Stroke, Tool } from '../../../types/drawing'
 import { IDENTITY_VIEW, type Bounds, type CanvasView } from '../utils/canvasPoint'
-import { useCanvasColors } from '../utils/themeColors'
-import { CanvasOverlay } from './CanvasOverlay'
 import { CanvasRenderer } from './CanvasRenderer'
 
 type DrawingCanvasProps = {
   layers: Layer[]
-  activeLayerId?: string
   referenceStrokes?: Stroke[]
   brushSize: number
   brushOpacity?: number
@@ -22,14 +19,18 @@ type DrawingCanvasProps = {
   onCurrentStrokePointCountChange?: (count: number) => void
   onActiveStrokeChange?: (stroke: Stroke | null) => void
   showCursorPreview?: boolean
-  guide?: GuideType | null
   userStrokeColor?: string
-  referenceStrokeColor?: string
   backgroundImageUrl?: string
-  /** Pozwala rodzicowi ustawić nakładki w układzie rysunku (np. marker błędu). */
   onViewChange?: (view: CanvasView) => void
-  /** Obrys, który ma wypełnić kadr. Bez niego płótno startuje 1:1. */
   fitBounds?: Bounds | null
+  followGuide?: boolean
+  guideOpacity?: number
+  penOnly?: boolean
+  allowRotation?: boolean
+  onUndoGesture?: () => void
+  onRedoGesture?: () => void
+  controlsRef?: MutableRefObject<CanvasControls | null>
+  backgroundImageSize?: { width: number; height: number } | null
 }
 
 export function DrawingCanvas({
@@ -46,19 +47,21 @@ export function DrawingCanvas({
   onCurrentStrokePointCountChange,
   onActiveStrokeChange,
   showCursorPreview = false,
-  guide = null,
   userStrokeColor,
-  referenceStrokeColor,
   backgroundImageUrl,
   onViewChange,
   fitBounds = null,
+  followGuide = true,
+  guideOpacity = 1,
+  penOnly = false,
+  allowRotation = true,
+  onUndoGesture,
+  onRedoGesture,
+  controlsRef,
+  backgroundImageSize = null,
 }: DrawingCanvasProps) {
-  // Imperative cursor ref — no React state, zero re-renders on pointermove
   const cursorRef = useRef<HTMLDivElement>(null)
-  // Widok w stanie Reacta: zmienia się przy tyknięciu kółka, nie co ruch wskaźnika.
   const [view, setView] = useState<CanvasView>(IDENTITY_VIEW)
-  // Domyślne kolory płótna z tokenów, żeby strony, które ich nie podają, też szły za motywem.
-  const colors = useCanvasColors()
 
   const handleViewChange = useCallback(
     (next: CanvasView) => {
@@ -81,10 +84,16 @@ export function DrawingCanvas({
     onEraseEnd,
     onCurrentStrokePointCountChange,
     onActiveStrokeChange,
-    userStrokeColor: userStrokeColor ?? colors.ink,
-    referenceStrokeColor: referenceStrokeColor ?? colors.lineStrong,
+    userStrokeColor,
     onViewChange: handleViewChange,
     fitBounds,
+    followGuide,
+    guideOpacity,
+    penOnly,
+    allowRotation,
+    onUndoGesture,
+    onRedoGesture,
+    controlsRef,
   })
 
   const updateCursorPreview = useCallback(
@@ -119,38 +128,33 @@ export function DrawingCanvas({
     [onPointerMove, updateCursorPreview],
   )
 
-  // Cursor size derived from brushSize + tool — only recomputed when those change.
-  // Mnożone przez skalę, bo pędzel ma na ekranie taką grubość, jaką naprawdę zostawi.
   const cursorRadius = (tool === 'eraser' ? brushSize * 1.25 : brushSize) * view.scale
   const cursorDiameter = cursorRadius * 2
 
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full overflow-hidden rounded-[22px] border border-line bg-paper-dim"
-      // Kropkowa siatka kanwy, gęstsza niż siatka tła — jak blat szkicownika w projekcie.
-      style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+      className="canvas-dots relative h-full w-full sheet overflow-hidden rounded-2xl border border-line-strong bg-paper-dim select-none [-webkit-touch-callout:none]"
     >
-      {/* Background image — lowest layer. Jedzie z widokiem, inaczej po przybliżeniu
-          zdjęcie zostałoby na miejscu, a rysunek odjechał. */}
       {backgroundImageUrl && (
         <div
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 origin-top-left"
           style={{
-            transform: `translate(${view.offsetX}px, ${view.offsetY}px) scale(${view.scale})`,
-            transformOrigin: '0 0',
+            transform: `translate(${view.offsetX}px, ${view.offsetY}px) rotate(${view.rotation ?? 0}rad) scale(${view.scale})`,
           }}
         >
           <img
             src={backgroundImageUrl}
             alt=""
-            className="h-full w-full select-none object-contain opacity-20"
+            // max-w-none: preflight daje obrazkom max-width:100%, a zdjęcie szersze niż kanwa
+            // kurczyło się wtedy względem linii pomocniczych (np. po przypięciu menu).
+            className={`select-none opacity-20 ${backgroundImageSize ? 'max-w-none' : 'h-full w-full object-contain'}`}
+            style={backgroundImageSize ?? undefined}
             draggable={false}
           />
         </div>
       )}
 
-      {/* Canvas — drawing surface */}
       <CanvasRenderer
         canvasRef={canvasRef}
         onPointerDown={handlePointerDown}
@@ -161,24 +165,13 @@ export function DrawingCanvas({
         hideCursor={showCursorPreview}
       />
 
-      {/* Guide overlay — on top of canvas so it's always visible */}
-      <CanvasOverlay guide={guide} />
-
-      {/* Cursor circle — topmost layer, always above strokes */}
       {showCursorPreview && (
         <div
           ref={cursorRef}
-          className={`pointer-events-none absolute rounded-full border-[1.5px] ${
-            tool === 'eraser' ? 'border-danger bg-danger-soft/40' : 'border-ink/40'
+          className={`pointer-events-none absolute -translate-1/2 rounded-full border-[1.5px] opacity-0 shadow-[0_0_0_1px_var(--sheet-background)] transition-[width,height] duration-[80ms] ease-[ease] motion-reduce:transition-none ${
+            tool === 'eraser' ? 'border-danger bg-danger-soft/40' : 'border-ink'
           }`}
-          style={{
-            opacity: 0,
-            width: cursorDiameter,
-            height: cursorDiameter,
-            transform: 'translate(-50%, -50%)',
-            // Transition only for size changes (brush slider), never for position
-            transition: 'width 80ms, height 80ms',
-          }}
+          style={{ width: cursorDiameter, height: cursorDiameter }}
         />
       )}
     </div>

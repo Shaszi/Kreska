@@ -1,4 +1,9 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Segmented } from '../../../components/ui'
+import { EditableTitle } from './EditableTitle'
+import { useDarkTheme } from '../../settings/useTheme'
+import { displayInk } from '../../canvas/utils/themeColors'
 import type { Tool } from '../../../types/drawing'
 
 const TOOL_OPTIONS: { value: Tool; label: string }[] = [
@@ -27,22 +32,64 @@ function ExpandIcon({ collapsed = false }: { collapsed?: boolean }) {
   )
 }
 
-/** Pasek nad kanwą, dokładnie jak `.toolbar` w sekcji „Ekran ćwiczeń na komputerze". */
+function ArrowIcon({ redo = false }: { redo?: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={redo ? '-scale-x-100' : undefined}>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10a6 6 0 010 12h-3" />
+    </svg>
+  )
+}
+
+function MenuItem({
+  onClick,
+  children,
+  disabled = false,
+  pressed,
+  danger = false,
+}: {
+  onClick: () => void
+  children: ReactNode
+  disabled?: boolean
+  pressed?: boolean
+  danger?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role={pressed === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex min-h-11 rounded-xl items-center gap-2 px-3 text-left text-[14.5px] font-semibold transition hover:bg-surface-dim disabled:opacity-40 ${
+        danger ? 'text-danger' : pressed ? 'text-accent' : 'text-ink'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
 export function PracticeToolbar({
   tool,
   onToolChange,
   title,
+  onRenameTitle,
   stepIndex,
   stepsTotal,
-  isLayersOpen,
+  isLayersOpen = false,
   onToggleLayers,
   onOpenBrush,
   isBrushOpen,
+  brushColor,
   onStepBack,
-  canStepBack,
+  canStepBack = false,
+  stepNoun = 'Kreska',
   onUndo,
   onRedo,
   onClear,
+  onRotate,
+  onResetRotation,
   canUndo,
   canRedo,
   isFullscreen,
@@ -51,36 +98,77 @@ export function PracticeToolbar({
   tool: Tool
   onToolChange: (tool: Tool) => void
   title: string
-  /** Numer kroku liczony od zera. */
+  onRenameTitle?: (title: string) => Promise<void>
   stepIndex: number
   stepsTotal: number
-  isLayersOpen: boolean
-  onToggleLayers: () => void
+  isLayersOpen?: boolean
+  onToggleLayers?: () => void
   onOpenBrush: () => void
   isBrushOpen: boolean
-  /** Krok w tył wzorca — zdejmuje kreskę poprzedniego kroku do narysowania od nowa. */
-  onStepBack: () => void
-  canStepBack: boolean
+  brushColor: string
+  onStepBack?: () => void
+  canStepBack?: boolean
+  stepNoun?: string
   onUndo: () => void
   onRedo: () => void
   onClear: () => void
+  onRotate?: (degrees: number) => void
+  onResetRotation?: () => void
   canUndo: boolean
   canRedo: boolean
   isFullscreen: boolean
   onToggleFullscreen: () => void
 }) {
+  const dark = useDarkTheme()
   const current = Math.min(stepIndex, Math.max(stepsTotal - 1, 0))
+  // Portal poza panelem pełnoekranowym zapobiega przycinaniu menu.
+  const [menuAt, setMenuAt] = useState<{ top: number; right: number } | null>(null)
+  const isMoreOpen = menuAt !== null
+  const setIsMoreOpen = (open: boolean) => {
+    const rect = moreRef.current?.getBoundingClientRect()
+    setMenuAt(open && rect ? { top: rect.bottom + 8, right: window.innerWidth - rect.right } : null)
+  }
+  const moreRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const pick = (action: () => void) => () => {
+    setMenuAt(null)
+    action()
+  }
+
+  useEffect(() => {
+    if (!isMoreOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!moreRef.current?.contains(target) && !menuRef.current?.contains(target)) setMenuAt(null)
+    }
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setMenuAt(null)
+    const close = () => setMenuAt(null)
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [isMoreOpen])
 
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
       <Segmented options={TOOL_OPTIONS} value={tool} onChange={onToolChange} ariaLabel="Narzędzie" />
 
-      {title && <span className="font-semibold">{title}</span>}
+      {title && (onRenameTitle ? (
+        <EditableTitle title={title} onRename={onRenameTitle} className="font-semibold" />
+      ) : (
+        <span className="font-semibold">{title}</span>
+      ))}
 
       {stepsTotal > 0 && (
         <>
           <span className="font-mono text-sm text-ink-faint">
-            Kreska {current + 1} z {stepsTotal}
+            {stepNoun} {current + 1} z {stepsTotal}
           </span>
           {stepsTotal <= 24 && (
             <span className="flex items-center gap-1" aria-hidden>
@@ -98,53 +186,62 @@ export function PracticeToolbar({
         </>
       )}
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className="ml-auto"
-        onClick={onOpenBrush}
-        aria-expanded={isBrushOpen}
-        aria-controls="brush-panel"
-      >
+      <span className="ml-auto flex items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={onUndo} disabled={!canUndo} title="Cofnij (Ctrl+Z)" aria-label="Cofnij">
+          <ArrowIcon />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onRedo} disabled={!canRedo} title="Ponów (Ctrl+Y)" aria-label="Ponów">
+          <ArrowIcon redo />
+        </Button>
+      </span>
+
+      <Button variant="ghost" size="sm" onClick={onOpenBrush} aria-expanded={isBrushOpen} aria-controls="brush-panel">
         <span
-          className="h-3 w-3 rounded-full border-2 border-[rgb(255_255_255_/_0.3)]"
-          style={{ background: 'var(--brush-color, #3ee6a8)' }}
+          className="h-3.5 w-3.5 rounded-full border border-ink/30"
+          style={{ background: displayInk(brushColor, dark) }}
           aria-hidden
         />
         Kolor
       </Button>
 
-      <Button variant="ghost" size="sm" onClick={onToggleLayers} aria-pressed={isLayersOpen}>
-        <LayersIcon />
-        Warstwy
-      </Button>
-
-      <Button variant="ghost" size="sm" onClick={onToggleFullscreen} aria-pressed={isFullscreen}>
-        <ExpandIcon collapsed={isFullscreen} />
-        {isFullscreen ? 'Wyjdź' : 'Pełny ekran'}
-      </Button>
-
-      {/* Projekt nie ma cofania w tym pasku, ale bez niego byłaby to regresja funkcji. */}
-      <span className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onStepBack}
-          disabled={!canStepBack}
-          title="Wróć do poprzedniej kreski wzorca"
-        >
-          Krok w tył
+      <div ref={moreRef} className="relative">
+        <Button variant="ghost" size="sm" onClick={() => setIsMoreOpen(!isMoreOpen)} aria-expanded={isMoreOpen} aria-haspopup="menu">
+          Więcej
         </Button>
-        <Button variant="ghost" size="sm" onClick={onUndo} disabled={!canUndo} title="Cofnij (Ctrl+Z)">
-          Cofnij
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onRedo} disabled={!canRedo} title="Ponów (Ctrl+Y)">
-          Ponów
-        </Button>
-        <Button variant="danger" size="sm" onClick={onClear}>
-          Wyczyść
-        </Button>
-      </span>
+        {menuAt && createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={menuAt}
+            className="fixed z-[80] flex w-56 flex-col gap-1 border border-line bg-surface rounded-2xl p-2 shadow-[var(--shadow-float)]"
+          >
+            {onToggleLayers && (
+              <MenuItem onClick={pick(onToggleLayers)} pressed={isLayersOpen}>
+                <LayersIcon /> Warstwy
+              </MenuItem>
+            )}
+            {onStepBack && (
+              <MenuItem onClick={pick(onStepBack)} disabled={!canStepBack}>
+                Krok w tył
+              </MenuItem>
+            )}
+            <MenuItem onClick={pick(onToggleFullscreen)} pressed={isFullscreen}>
+              <ExpandIcon collapsed={isFullscreen} /> {isFullscreen ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran'}
+            </MenuItem>
+            {onRotate && (
+              <>
+                <MenuItem onClick={pick(() => onRotate(-15))}>↺ Obróć w lewo</MenuItem>
+                <MenuItem onClick={pick(() => onRotate(15))}>↻ Obróć w prawo</MenuItem>
+              </>
+            )}
+            {onResetRotation && <MenuItem onClick={pick(onResetRotation)}>Wyprostuj płótno</MenuItem>}
+            <MenuItem onClick={pick(onClear)} danger>
+              Wyczyść płótno
+            </MenuItem>
+          </div>,
+          document.body,
+        )}
+      </div>
     </div>
   )
 }

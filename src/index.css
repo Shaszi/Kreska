@@ -1,66 +1,95 @@
-@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&display=swap');
+/* Lato ładuje się wyłącznie z cyframi: Atkinson ma przekreślone zero, którego nie da się wyłączyć. */
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&text=0123456789&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  /* Szkicownik nocą: granat w kropkowej siatce, jaskrawe akcenty markera.
-     Projekt jest jednomotywowy — nie ma wariantu jasnego. */
-  --font-sans: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
-  /* Projekt nie używa monospace. Liczby trzymają się w kolumnach przez tabular-nums
-     (reguła w @layer base niżej), więc font-mono zostaje tą samą rodziną co treść. */
-  --font-mono: 'Onest', system-ui, sans-serif;
+  --font-sans: 'Lato', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Lato', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Lato', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
-  --color-paper: #13102b;
-  --color-paper-dim: #0d0b20;
-  --color-surface: #1d1942;
-  --color-surface-dim: #28235a;
-  --color-line: #363170;
-  --color-line-strong: #4b4590;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
 
-  --color-ink: #f5f3ff;
-  --color-ink-hover: #ffffff;
-  --color-ink-soft: #c4bfe8;
-  --color-ink-faint: #9c96d0;
+  --color-paper: light-dark(#f4f6fa, #0e1422);
+  --color-paper-dim: light-dark(#ffffff, #0b101b);
+  --color-surface: light-dark(#ffffff, #172033);
+  --color-surface-dim: light-dark(#e9edf5, #222d45);
+  --color-line: light-dark(#d6dbe7, #2c3852);
+  --color-line-strong: light-dark(#717c92, #778aaa);
 
-  /* Akcent to cytryna: przycisk główny, aktualny krok, podświetlenie wzorca. */
-  --color-accent: #ffd84a;
-  --color-accent-strong: #ffe57d;
-  --color-on-accent: #1a1236;
-  --color-accent-soft: #2a2545;
-  --color-accent-line: #5c5320;
+  --color-ink: light-dark(#111a2e, #e8ecf5);
+  --color-ink-hover: light-dark(#000000, #ffffff);
+  --color-ink-soft: light-dark(#465068, #b4bdd0);
+  --color-ink-faint: light-dark(#56607a, #a3afc7);
 
-  --color-success: #3ee6a8;
-  --color-success-soft: #16342c;
-  --color-warn: #ffa53d;
-  --color-warn-soft: #3a2a14;
-  --color-danger: #ff6b85;
-  --color-danger-soft: #3a1d28;
+  --color-primary: light-dark(#16264a, #dfe6f7);
+  --color-primary-strong: light-dark(#0c1730, #ffffff);
+  --color-on-primary: light-dark(#ffffff, #111a2e);
+  --color-primary-soft: light-dark(#e3e9f6, #24304b);
 
-  /* Pozostałe barwy markera, używane punktowo. */
-  --color-violet: #9d7dff;
-  --color-pink: #ff5fa8;
-  --color-cyan: #4fd2ff;
-  --color-mint: #3ee6a8;
-  --color-lemon: #ffd84a;
-  --color-orange: #ff9a3d;
+  --color-accent: light-dark(#08756f, #3cc4bd);
+  --color-accent-strong: light-dark(#065e59, #62d6d0);
+  --color-on-accent: light-dark(#ffffff, #06201f);
+  --color-accent-soft: light-dark(#dcf2f0, #12393a);
+  --color-accent-line: light-dark(#8fd0cc, #1f6a67);
+
+  --color-success: light-dark(#177245, #4cc38a);
+  --color-success-soft: light-dark(#dff2e7, #12301f);
+  --color-warn: light-dark(#8a5300, #e0a84a);
+  --color-warn-soft: light-dark(#fbecd0, #3a2a0c);
+  --color-danger: light-dark(#c0322b, #f0776c);
+  --color-danger-soft: light-dark(#fbe3e1, #3d1715);
+
+  --color-guide: light-dark(#2268b4, #74baff);
+  --color-pink: light-dark(#ae3821, #ef7d62);
+  --color-cyan: light-dark(#156b97, #5cb8e6);
+  --color-mint: light-dark(#177245, #4cc38a);
+  --color-lemon: light-dark(#8a5300, #e0a84a);
+  --color-orange: light-dark(#aa400b, #e89a5b);
 }
 
+/* Bez data-theme działa tryb auto: color-scheme idzie za systemem. */
 :root {
+  color-scheme: light dark;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.18);
+  --shadow-float: 0 16px 40px -16px rgb(0 0 0 / 0.45);
+  --sheet-background: light-dark(#ffffff, #141e30);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.45);
-  --shadow-float: 0 18px 44px -20px rgb(0 0 0 / 0.75);
-  /* Kropkowa siatka blatu i dwie poświaty — tło aplikacji. */
-  --dots: radial-gradient(circle at 1px 1px, rgb(157 125 255 / 0.16) 1px, transparent 0);
-  /* Siatka kanwy jest gęstsza i bledsza niż siatka tła. */
-  --canvas-dots: radial-gradient(circle at 1px 1px, rgb(157 125 255 / 0.14) 1.2px, transparent 0);
 }
 
-* {
-  box-sizing: border-box;
+.sheet {
+  color: var(--color-ink);
 }
 
-/* conic-gradient nie da się animować, bo tło nie jest interpolowalne. Zarejestrowana
-   własność liczbowa już tak — dzięki temu pierścień wypełnia się płynnie. */
+.sheet.bg-paper-dim {
+  background-color: var(--sheet-background);
+}
+
+@utility canvas-dots {
+  background-image: radial-gradient(circle at 1px 1px, light-dark(#d5d9e1, #303f55) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+@utility layer-checker {
+  background-color: var(--sheet-background);
+  background-image: conic-gradient(var(--color-surface-dim) 25%, transparent 0 50%, var(--color-surface-dim) 0 75%, transparent 0);
+  background-size: 12px 12px;
+}
+
+@utility color-wheel {
+  background-image: conic-gradient(#d4402c, #e3b40f, #1c7044, #2f8fc9, #1f3fd0, #6a3fb5, #d4402c);
+}
+
+/* Animujemy wartość liczbową używaną przez gradient pierścienia. */
 @property --ring-p {
   syntax: '<number>';
   inherits: false;
@@ -72,7 +101,6 @@
   transition: --ring-p 0.55s cubic-bezier(0.3, 1, 0.4, 1);
 }
 
-/* Wiersze oceny wchodzą po kolei — to jest „odsłonięcie" wyniku, nie czekanie na nic. */
 @keyframes check-in {
   from {
     opacity: 0;
@@ -84,8 +112,22 @@
   }
 }
 
-.check-in {
-  animation: check-in 0.32s cubic-bezier(0.3, 1, 0.4, 1) both;
+@keyframes sketch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@layer components {
+  .check-in {
+    animation: check-in 0.32s cubic-bezier(0.3, 1, 0.4, 1) both;
+  }
+
+  .sketch-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: sketch-draw 1.4s ease-out forwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -93,8 +135,13 @@
     transition: none;
   }
 
-  .check-in {
+  .check-in,
+  .sketch-draw {
     animation: none;
+  }
+
+  .sketch-draw {
+    stroke-dashoffset: 0;
   }
 }
 
@@ -105,12 +152,6 @@ body {
   font-size: 16px;
   line-height: 1.5;
   background-color: var(--color-paper);
-  background-image:
-    var(--dots),
-    radial-gradient(700px 420px at 92% -6%, rgb(255 95 168 / 0.16), transparent 70%),
-    radial-gradient(640px 420px at -8% 30%, rgb(79 210 255 / 0.1), transparent 70%);
-  background-size: 22px 22px, auto, auto;
-  background-attachment: fixed;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -119,30 +160,68 @@ body {
   min-height: 100vh;
 }
 
-/* W warstwie base, żeby klasy Tailwinda (np. text-[13px]) mogły to nadpisać. */
+/* W warstwie base, żeby klasy Tailwinda (np. text-[13px], rounded-full) mogły to nadpisać. */
 @layer base {
   button,
   input,
   select {
     font: inherit;
+    border-radius: 3px;
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
-  /* Projekt nie ma monospace, ale liczby nadal muszą stać w kolumnach. */
   .font-mono {
     font-variant-numeric: tabular-nums;
   }
 
-  :focus-visible {
-    outline: 3px solid var(--color-accent);
-    outline-offset: 3px;
-    border-radius: 8px;
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
+
+  input[type='range'] {
+    appearance: none;
+    background: transparent;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--color-line-strong);
+  }
+
+  input[type='range']::-moz-range-track {
+    height: 4px;
+    background: var(--color-line-strong);
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+}
+
+:focus-visible,
+label:has(> input[type='color']:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }

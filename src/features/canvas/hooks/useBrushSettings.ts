@@ -1,26 +1,24 @@
 import { useCallback, useState } from 'react'
+import { DEFAULT_INK } from '../utils/themeColors'
 
 export type BrushSettings = {
   color: string
-  /** Grubość w pikselach rysunku. */
   width: number
-  /** 0–1 */
   opacity: number
 }
 
-/** Osiem barw z palety plus własna z pipety — razem dziewięć próbek, jak w projekcie. */
 export const BRUSH_SWATCHES = [
-  { color: '#3ee6a8', name: 'Mięta' },
-  { color: '#ffd84a', name: 'Cytryna' },
-  { color: '#ff5fa8', name: 'Róż' },
-  { color: '#ff9a3d', name: 'Pomarańcz' },
-  { color: '#4fd2ff', name: 'Błękit' },
-  { color: '#9d7dff', name: 'Fiolet' },
-  { color: '#f5f3ff', name: 'Biały' },
-  { color: '#1a1236', name: 'Grafit' },
+  { color: DEFAULT_INK, name: 'Atrament' },
+  { color: '#6b7078', name: 'Ołówek' },
+  { color: '#08756f', name: 'Turkus' },
+  { color: '#2f8fc9', name: 'Błękit' },
+  { color: '#1c7044', name: 'Zieleń' },
+  { color: '#d4402c', name: 'Cynober' },
+  { color: '#b4480d', name: 'Sepia' },
+  { color: '#6a3fb5', name: 'Fiolet' },
 ]
 
-export const DEFAULT_BRUSH: BrushSettings = { color: '#3ee6a8', width: 6, opacity: 1 }
+export const DEFAULT_BRUSH: BrushSettings = { color: DEFAULT_INK, width: 6, opacity: 1 }
 
 const STORAGE_KEY = 'drawing-brush-settings'
 

@@ -2,7 +2,6 @@ import { CheckIcon } from '../../../components/icons'
 import { Eyebrow } from '../../../components/ui'
 import type { GoalSummary } from '../utils/goalProgress'
 
-// Do tej liczby dni pasek jest dzielony na osobne segmenty — każdy dzień to jedna "kratka".
 const MAX_SEGMENTS = 60
 
 function dayWord(count: number): string {
@@ -16,7 +15,7 @@ export function GoalProgress({ goal, onEdit }: { goal: GoalSummary; onEdit?: () 
   const segmented = goal.goalDays <= MAX_SEGMENTS
 
   return (
-    <div className="rounded-[22px] border border-line bg-surface p-[18px] sm:p-6">
+    <div className="border border-line bg-surface rounded-2xl p-[18px] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Eyebrow>Twój cel</Eyebrow>
@@ -32,7 +31,7 @@ export function GoalProgress({ goal, onEdit }: { goal: GoalSummary; onEdit?: () 
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={[
-              'inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold',
+              'inline-flex min-h-9 rounded-xl items-center gap-1.5 px-3.5 text-sm font-semibold',
               goal.isTodayDone ? 'bg-success-soft text-success' : 'bg-warn-soft text-warn',
             ].join(' ')}
           >
@@ -43,7 +42,7 @@ export function GoalProgress({ goal, onEdit }: { goal: GoalSummary; onEdit?: () 
             <button
               type="button"
               onClick={onEdit}
-              className="min-h-9 rounded-full border border-ink-faint bg-surface px-3 text-sm font-semibold text-ink transition hover:bg-surface-dim"
+              className="min-h-9 rounded-xl border border-ink-faint bg-surface px-3 text-sm font-semibold text-ink transition hover:bg-surface-dim"
             >
               Zmień cel
             </button>
@@ -65,7 +64,7 @@ export function GoalProgress({ goal, onEdit }: { goal: GoalSummary; onEdit?: () 
               <span
                 key={index}
                 className={[
-                  'h-full flex-1 rounded-[3px] transition-colors duration-500',
+                  'h-full flex-1 transition-colors duration-500',
                   index < goal.daysDone ? 'bg-accent' : 'bg-paper-dim',
                 ].join(' ')}
                 style={{ transitionDelay: `${index * 15}ms` }}
@@ -75,8 +74,7 @@ export function GoalProgress({ goal, onEdit }: { goal: GoalSummary; onEdit?: () 
         ) : (
           <div className="h-2.5 overflow-hidden rounded-full border border-line bg-paper-dim">
             <div
-              // Gradient markera — jedno z trzech miejsc, gdzie projekt go dopuszcza.
-              className="h-full rounded-full bg-[linear-gradient(90deg,#ff5fa8_0%,#ff9a3d_55%,#ffd84a_100%)] transition-[width] duration-700"
+              className="h-full bg-[linear-gradient(90deg,#ff5fa8_0%,#ff9a3d_55%,#ffd84a_100%)] transition-[width] duration-700"
               style={{ width: `${percent}%` }}
             />
           </div>

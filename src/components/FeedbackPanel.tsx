@@ -6,9 +6,7 @@ import { Button, TypingDots } from './ui'
 
 type FeedbackPanelProps = {
   evaluation: StrokeEvaluation | null
-  /** Niepuste, gdy użytkownik właśnie prowadzi kreskę. */
   live?: LiveProgress | null
-  /** Krótkie okno po puszczeniu kreski, w którym wynik się odsłania. */
   isAnalysing?: boolean
   canProceed?: boolean
   canRetry?: boolean
@@ -16,10 +14,11 @@ type FeedbackPanelProps = {
   onNextStroke?: () => void
   onRetry?: () => void
   emptyText?: string
-  /** Komentarz modelu do tej kreski. Algorytm mówi co, model — dlaczego i jak poprawić. */
   comment?: StrokeComment | null
   isCommentPending?: boolean
   commentError?: string | null
+  commentText?: string | null
+  nextLabel?: string
 }
 
 const TONE: Record<Level, { ring: string; verdict: string }> = {
@@ -38,11 +37,10 @@ function accuracyColor(accuracy: number): string {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3.5 rounded-[22px] border border-line bg-surface p-[18px]">{children}</section>
+    <section className="flex flex-col gap-3.5 border border-line bg-surface rounded-2xl p-[18px]">{children}</section>
   )
 }
 
-/** Kółko oceny przy wierszu listy: ptaszek na dobrze, wykrzyknik na uwadze. */
 function Check({
   level,
   name,
@@ -54,18 +52,15 @@ function Check({
   detail: string
   index: number
 }) {
-  const background =
-    level === 'good' ? 'var(--color-success)' : level === 'warn' ? 'var(--color-warn)' : 'var(--color-danger)'
+  const background = level === 'good' ? 'bg-success' : level === 'warn' ? 'bg-warn' : 'bg-danger'
 
   return (
     <li
       className="check-in flex items-center gap-3 border-b border-line py-[9px] last:border-b-0"
-      // Wiersze wchodzą po kolei, żeby wynik „składał się" na oczach.
       style={{ animationDelay: `${index * 70}ms` }}
     >
       <span
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-on-accent"
-        style={{ background }}
+        className={`grid size-7 shrink-0 place-items-center rounded-full text-[14px] font-extrabold text-on-accent ${background}`}
         aria-hidden
       >
         {level === 'good' ? '✓' : '!'}
@@ -78,7 +73,6 @@ function Check({
   )
 }
 
-/** Opis tempa — w projekcie prędkość jest czwartym wierszem listy, obok trzech tercji. */
 function speedCheck(evaluation: StrokeEvaluation): { level: Level; detail: string } {
   const speed = Math.round(evaluation.speedPxPerSec)
   if (speed < 50) return { level: 'bad', detail: 'Za wolno, linia się wyrysowuje' }
@@ -99,8 +93,9 @@ export function FeedbackPanel({
   comment = null,
   isCommentPending = false,
   commentError = null,
+  commentText = null,
+  nextLabel = 'Następna kreska',
 }: FeedbackPanelProps) {
-  // 1. Prowadzisz kreskę — pierścień rośnie razem z pokryciem wzoru.
   if (live) {
     return (
       <Shell>
@@ -127,7 +122,6 @@ export function FeedbackPanel({
 
   const hasResult = evaluation !== null && !evaluation.tooShort
 
-  // 2. Puściłeś kreskę — wynik się odsłania.
   if (isAnalysing && hasResult) {
     return (
       <Shell>
@@ -155,7 +149,6 @@ export function FeedbackPanel({
     )
   }
 
-  // 3. Wynik.
   const tone = TONE[evaluation.level]
   const speed = speedCheck(evaluation)
   const worstIssue = evaluation.segments.flatMap((segment) => segment.issues)[0] ?? null
@@ -187,20 +180,19 @@ export function FeedbackPanel({
 
       {worstIssue && (
         <p
-          className="check-in m-0 rounded-[16px] border border-[rgb(255_216_74_/_0.35)] bg-[rgb(255_216_74_/_0.09)] px-3.5 py-3 text-[14.5px] text-ink-soft"
-          style={{ animationDelay: '320ms' }}
+          className="check-in m-0 rounded-xl bg-accent-soft px-3.5 py-3 text-[14.5px] text-ink-soft [animation-delay:320ms]"
         >
           <b className="text-accent">Spróbuj tak:</b> {worstIssue.sentence}
         </p>
       )}
 
-      <AiComment comment={comment} isPending={isCommentPending} error={commentError} />
+      <AiComment comment={comment} text={commentText} isPending={isCommentPending} error={commentError} />
 
       {(canProceed || canRetry) && (
         <div className="flex flex-nowrap gap-2">
           {canProceed && onNextStroke && (
             <Button variant="primary" size="sm" className="flex-1" onClick={onNextStroke}>
-              {isLastStroke ? 'Zakończ' : 'Następna kreska'}
+              {isLastStroke ? 'Zakończ' : nextLabel}
             </Button>
           )}
           {canRetry && onRetry && (
@@ -214,22 +206,22 @@ export function FeedbackPanel({
   )
 }
 
-/** Miejsce na odpowiedź modelu — pod oceną algorytmu, żeby było jasne, co skąd pochodzi. */
 function AiComment({
   comment,
+  text = null,
   isPending,
   error,
 }: {
   comment: StrokeComment | null
+  text?: string | null
   isPending: boolean
   error: string | null
 }) {
-  if (!isPending && !comment && !error) return null
+  if (!isPending && !comment && !text && !error) return null
 
   return (
     <section
-      className="check-in m-0 flex flex-col gap-1.5 rounded-[16px] border border-accent/30 bg-accent-soft px-3.5 py-3"
-      style={{ animationDelay: '400ms' }}
+      className="check-in m-0 flex flex-col gap-1.5 border border-accent/30 bg-accent-soft rounded-xl px-3.5 py-3 [animation-delay:400ms]"
       aria-live="polite"
     >
       <h4 className="m-0 flex items-center gap-2 text-[12.5px] font-bold tracking-[0.08em] text-accent uppercase">
@@ -238,6 +230,7 @@ function AiComment({
       </h4>
       {isPending && <p className="m-0 text-[14.5px] text-ink-faint">Model czyta pomiary tej kreski…</p>}
       {error && !isPending && <p className="m-0 text-[14.5px] text-ink-faint">{error}</p>}
+      {text && !isPending && <p className="m-0 text-[14.5px] text-ink-soft">{text}</p>}
       {comment && !isPending && (
         <>
           <p className="m-0 text-[14.5px] text-ink-soft">{comment.mistake}</p>

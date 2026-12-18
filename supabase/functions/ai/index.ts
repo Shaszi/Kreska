@@ -1,19 +1,14 @@
-// Edge Function pośrednicząca w wywołaniach Claude API.
-// Klucz ANTHROPIC_API_KEY istnieje tylko po stronie serwera, a prompty są zdefiniowane tutaj,
-// więc klient nie może użyć funkcji jako ogólnego proxy do modelu.
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 
 const MODEL = 'claude-haiku-5-5'
-// Haiku 5.5 myśli domyślnie, a myślenie wchodzi w max_tokens — przy 200 tokenach
-// odpowiedź skończyłaby się na `max_tokens` jeszcze przed pierwszym zdaniem.
-// Te zadania (opis z gotowych liczb, plan ze zdjęcia) nie potrzebują rozumowania.
+// Rezerwujemy budżet tokenów na odpowiedź dla użytkownika.
 const NO_THINKING = { type: 'disabled' } as const
 const PLAIN_TEXT =
   'Odpowiedz zwykłym tekstem, bez nagłówków, pogrubień ani innego formatowania Markdown. ' +
   'Zwracaj się bezpośrednio do osoby rysującej (np. "Spróbuj...", "Kreska jest..."), nie pisz o "studencie" ' +
   'i unikaj form zależnych od płci (np. "narysowałeś/narysowałaś") — opisuj kreskę, a nie autora.'
-const MAX_IMAGE_BASE64_LENGTH = 7_000_000 // ~5 MB po zdekodowaniu
+const MAX_IMAGE_BASE64_LENGTH = 7_000_000
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
 type MediaType = (typeof MEDIA_TYPES)[number]
 
@@ -26,7 +21,6 @@ const corsHeaders = {
 type ImagePayload = { data: string; mediaType: MediaType }
 
 type AiRequest =
-  | { action: 'image-steps'; image: ImagePayload }
   | {
       action: 'analyze-image-step'
       referenceImage: ImagePayload
@@ -35,9 +29,9 @@ type AiRequest =
       stepDescription: string
     }
   | { action: 'analyze-stroke'; stepTitle: string; metrics: StrokeMetrics }
+  | { action: 'plan-contours'; image: ImagePayload; overlay: ImagePayload; contours: ContourSummary[]; hasMask: boolean; focus?: LabelFocus }
+  | { action: 'locate-parts'; image: ImagePayload }
 
-// Wynik lokalnego algorytmu oceny kreski (strokeEvaluation.ts). Model dostaje gotowe
-// liczby zamiast obrazka: taniej i trafniej, bo nie musi niczego zgadywać z miniatury.
 type StrokeSegment = {
   key: 'start' | 'middle' | 'end'
   level: 'good' | 'warn' | 'bad'
@@ -59,7 +53,15 @@ type StrokeMetrics = {
   segments: StrokeSegment[]
 }
 
-/** Błąd z komunikatem dla użytkownika (po polsku) i kodem do obsługi po stronie klienta. */
+type ContourSummary = {
+  i: number
+  box: [number, number, number, number]
+  len: number
+  closed: boolean
+  role: 'outline' | 'structure' | 'detail'
+  part?: string
+}
+
 class HttpError extends Error {
   constructor(public status: number, message: string, public code = 'error') {
     super(message)
@@ -101,7 +103,6 @@ function assertFinite(value: unknown, field: string): asserts value is number {
   }
 }
 
-/** Walidacja po stronie serwera, bo prompt jest tu składany z tych liczb. */
 function assertMetrics(value: unknown): asserts value is StrokeMetrics {
   const m = value as Partial<StrokeMetrics> | null
   if (!m || typeof m !== 'object') throw new HttpError(400, 'Brak pola metrics', 'invalid_input')
@@ -129,6 +130,30 @@ function assertMetrics(value: unknown): asserts value is StrokeMetrics {
   }
 }
 
+const MAX_CONTOURS_IN = 250
+
+function assertContours(value: unknown): asserts value is ContourSummary[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_CONTOURS_IN) {
+    throw new HttpError(400, 'Nieprawidłowa lista konturów.', 'invalid_input')
+  }
+  for (const contour of value) {
+    const c = contour as Partial<ContourSummary>
+    assertFinite(c?.i, 'contour.i')
+    assertFinite(c?.len, 'contour.len')
+    if (typeof c?.closed !== 'boolean') throw new HttpError(400, 'Nieprawidłowe pole closed', 'invalid_input')
+    if (!['outline', 'structure', 'detail'].includes(c?.role as string)) {
+      throw new HttpError(400, 'Nieprawidłowe pole role', 'invalid_input')
+    }
+    if (c?.part !== undefined && (typeof c.part !== 'string' || c.part.length > 80)) {
+      throw new HttpError(400, 'Nieprawidłowe pole part', 'invalid_input')
+    }
+    if (!Array.isArray(c?.box) || c.box.length !== 4) {
+      throw new HttpError(400, 'Nieprawidłowe pole box', 'invalid_input')
+    }
+    for (const n of c.box) assertFinite(n, 'contour.box')
+  }
+}
+
 async function requireUser(req: Request): Promise<void> {
   const authorization = req.headers.get('Authorization')
   if (!authorization) throw new HttpError(401, 'Sesja wygasła. Zaloguj się ponownie.', 'unauthorized')
@@ -150,14 +175,12 @@ function textOf(message: Anthropic.Message): string {
     .trim()
 }
 
-/** Odmowa modelu (klasyfikatory bezpieczeństwa) — content może być wtedy pusty lub niepełny. */
 function assertNotRefused(message: Anthropic.Message): void {
   if (message.stop_reason === 'refusal') {
     throw new HttpError(422, 'AI odmówiło analizy tego obrazu. Spróbuj innego zdjęcia.', 'refusal')
   }
 }
 
-/** Ucięty komentarz (max_tokens) przycinamy do ostatniego pełnego zdania zamiast pokazywać urwane słowo. */
 function completeSentences(message: Anthropic.Message): string {
   assertNotRefused(message)
   const text = textOf(message)
@@ -167,54 +190,173 @@ function completeSentences(message: Anthropic.Message): string {
   throw new HttpError(502, 'Odpowiedź AI została ucięta. Spróbuj jeszcze raz.', 'truncated')
 }
 
-const IMAGE_STEPS_PROMPT = `Jesteś instruktorem rysunku. Przeanalizuj to zdjęcie i stwórz przewodnik rysowania krok po kroku.
+const CONTOUR_LABEL_PROMPT = `Jesteś instruktorem rysunku. Program przygotował już kurs rysowania
+ze zdjęcia: wybrał linie i ustalił ich kolejność. Twoim jedynym zadaniem jest nazwać kroki.
+Nie zmieniasz kolejności, nie łączysz i nie usuwasz kroków.
 
-Podziel rysunek na 4-8 kroków. Zacznij od największych, podstawowych kształtów i przejdź do szczegółów.
-Każdy krok powinien dotyczyć jednej konkretnej rzeczy do narysowania.
+OBRAZY
+Pierwszy obraz to oryginalne zdjęcie. Drugi to linie kursu narysowane na zdjęciu: każda ma
+swój kolor i numer przy środku. Numer to numer kroku z listy poniżej. Zanim nazwiesz krok,
+znajdź jego numer na drugim obrazie i sprawdź, co ta linia naprawdę obrysowuje. Nie zgaduj
+po samej ramce.
 
-Tytuły i opisy muszą być po polsku. Tytuł: 2–4 słowa. Opis: jedno konkretne zdanie, co narysować.`
+CZĘŚCI
+Każdy krok ma pole "part" — część obrazka, którą program już rozpoznał (np. „Oko — lewa
+strona”, „Kosmyki włosów”, „Linia szczęki i podbródek”). Nie zmieniaj przypisania do części.
+Tytuł ma mówić, CO w tej części rysujemy teraz: „Górna powieka”, „Kosmyk nad czołem”,
+„Kącik ust”, a nie powtarzać nazwę części. Kroki jednej części idą po sobie — nazwij je tak,
+żeby było widać, że to kolejne fragmenty tej samej rzeczy.
 
-// Structured outputs: API gwarantuje JSON zgodny ze schematem — bez wyciągania go regexem z tekstu.
-const IMAGE_STEPS_SCHEMA = {
+ROLE KROKÓW
+- "outline": linia leży na obrysie obiektu (sylwetka, zewnętrzna krawędź).
+- "structure": długa linia wewnątrz obiektu, która buduje bryłę.
+- "detail": krótsza linia detalu.
+
+POLA
+- "subject": jednym-dwoma słowami, co jest głównym obiektem zdjęcia.
+- Dla każdego kroku "i" (numer z listy), "title" i "description".
+- "background": true tylko wtedy, gdy linia NIE należy do głównego obiektu (ściana, niebo,
+  meble, inne osoby, krawędź kadru). Jeśli na zdjęciu jest człowiek albo zwierzę, to on jest
+  głównym obiektem; w przeciwnym razie rzecz najbardziej wyeksponowana.
+
+TEKST
+Tytuł: 2-5 słów, nazwij rzecz po imieniu, patrząc na zdjęcie ("Linia ramienia", "Obrys
+głowy — lewa strona", a nie "Kontur 3"). Kolejne odcinki tej samej rzeczy rozróżnij
+(lewa/prawa, góra/dół). Opis: jedno krótkie zdanie (do 12 słów), jak poprowadzić rękę, po polsku.`
+
+const MASK_NOTE = `
+UWAGA: użytkownik sam zaznaczył obiekt (stuknięciem albo lassem) i program wziął linie tylko
+z zaznaczenia. Wszystkie linie należą do obiektu — w każdym kroku ustaw "background": false.`
+
+const FACE_PART_KINDS = ['brow-left', 'brow-right', 'eye-left', 'eye-right', 'nose', 'mouth', 'hair-strands'] as const
+
+const LOCATE_PROMPT = `Na obrazie znajdź twarz głównego obiektu: człowieka, zwierzęcia, postaci z rysunku,
+komiksu albo kreskówki, rzeźby. Dla każdej widocznej części podaj prostokąt we współrzędnych
+0–1 względem szerokości i wysokości obrazu (x0,y0 — lewy górny róg, x1,y1 — prawy dolny).
+Części: eye-left i eye-right (oko po lewej / prawej stronie OBRAZU, prostokąt obejmuje całe oko
+z powiekami i rzęsami), brow-left, brow-right, nose, mouth, hair-strands (cała fryzura albo
+sierść na głowie). Pomiń części niewidoczne. Jeśli na obrazie nie ma żadnej twarzy, zwróć
+pustą listę "parts".`
+
+const LOCATE_SCHEMA = {
   type: 'object',
   properties: {
-    steps: {
+    parts: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          title: { type: 'string' },
-          description: { type: 'string' },
+          kind: { type: 'string', enum: [...FACE_PART_KINDS] },
+          x0: { type: 'number' },
+          y0: { type: 'number' },
+          x1: { type: 'number' },
+          y1: { type: 'number' },
         },
-        required: ['title', 'description'],
+        required: ['kind', 'x0', 'y0', 'x1', 'y1'],
         additionalProperties: false,
       },
     },
   },
-  required: ['steps'],
+  required: ['parts'],
   additionalProperties: false,
 }
 
-type ImageStep = { title: string; description: string }
+type LocatedPart = { kind: (typeof FACE_PART_KINDS)[number]; x0: number; y0: number; x1: number; y1: number }
 
-function parseSteps(message: Anthropic.Message): ImageStep[] {
+const unit = (n: unknown) => Math.min(1, Math.max(0, Number(n)))
+
+function parseLocatedParts(message: Anthropic.Message): LocatedPart[] {
   assertNotRefused(message)
-  // Schemat gwarantuje poprawność tylko pełnej odpowiedzi — po max_tokens JSON jest urwany.
-  if (message.stop_reason === 'max_tokens') {
-    throw new HttpError(502, 'Plan rysowania okazał się za długi. Spróbuj jeszcze raz.', 'truncated')
+  const { parts } = JSON.parse(textOf(message)) as { parts?: LocatedPart[] }
+  const seen = new Set<string>()
+  return (Array.isArray(parts) ? parts : []).flatMap((part) => {
+    if (!(FACE_PART_KINDS as readonly string[]).includes(part?.kind) || seen.has(part.kind)) return []
+    const box = { x0: unit(part.x0), y0: unit(part.y0), x1: unit(part.x1), y1: unit(part.y1) }
+    if (![box.x0, box.y0, box.x1, box.y1].every(Number.isFinite) || box.x1 <= box.x0 || box.y1 <= box.y0) return []
+    seen.add(part.kind)
+    return [{ kind: part.kind, ...box }]
+  })
+}
+
+type LabelFocus = 'eyes' | 'face' | 'hair'
+
+const FOCUS_ZOOM = `
+ZBLIŻENIE: oba obrazy to powiększony fragment zdjęcia, a ramki "box" są liczone względem
+tego fragmentu. Wszystkie linie należą do obiektu — w każdym kroku ustaw "background": false.`
+
+const FOCUS_NOTES: Record<LabelFocus, string> = {
+  eyes: `${FOCUS_ZOOM}
+Na fragmencie są OCZY I BRWI. Każda linia to część oka albo brwi — nazwij ją dokładnie:
+górna lub dolna powieka, załamanie powieki, tęczówka, źrenica, kącik oka, rzęsy, łuk brwi.
+Zawsze podaj stronę (lewe/prawe oko na zdjęciu). Opisz, jak delikatnie poprowadzić kreskę.`,
+  face: `${FOCUS_ZOOM}
+Na fragmencie jest TWARZ (bez oczu — te są w osobnym kursie). Nazywaj: owal i podbródek,
+linia czoła, grzbiet nosa, skrzydełka i nozdrza, górna i dolna warga, kąciki ust.`,
+  hair: `${FOCUS_ZOOM}
+Na fragmencie są WŁOSY. Nazywaj: zarys fryzury, przedziałek, kosmyki — rozróżniaj je
+położeniem (nad czołem, przy skroni, na czubku, za uchem) i kierunkiem, w którym opadają.`,
+}
+
+const CONTOUR_LABEL_SCHEMA = {
+  type: 'object',
+  properties: {
+    subject: { type: 'string' },
+    labels: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          i: { type: 'number' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          background: { type: 'boolean' },
+        },
+        required: ['i', 'title', 'description', 'background'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['subject', 'labels'],
+  additionalProperties: false,
+}
+
+type ContourLabel = { i: number; title: string; description: string; background: boolean }
+
+function parseContourLabels(message: Anthropic.Message, available: number[]): ContourLabel[] {
+  assertNotRefused(message)
+  const labels = message.stop_reason === 'max_tokens'
+    ? completeLabels(textOf(message))
+    : (JSON.parse(textOf(message)) as { labels: ContourLabel[] }).labels
+  const left = new Set(available)
+  return (Array.isArray(labels) ? labels : [])
+    .filter((label) => typeof label?.i === 'number' && left.delete(label.i))
+    .map((label) => ({
+      i: label.i,
+      title: String(label.title ?? '').trim().slice(0, 80),
+      description: String(label.description ?? '').trim().slice(0, 300),
+      background: label.background === true,
+    }))
+}
+
+// Ucięta odpowiedź nie jest poprawnym JSON-em, ale pełne obiekty przed cięciem są —
+// brakujące kroki dostaną u klienta nazwę po roli.
+function completeLabels(text: string): ContourLabel[] {
+  const labels: ContourLabel[] = []
+  for (const match of text.matchAll(/\{[^{}]*\}/g)) {
+    try {
+      labels.push(JSON.parse(match[0]) as ContourLabel)
+    } catch {
+      // obiekt urwany w połowie
+    }
   }
-  const { steps } = JSON.parse(textOf(message)) as { steps: ImageStep[] }
-  const valid = steps.filter((step) => step.title.trim() && step.description.trim()).slice(0, 8)
-  if (valid.length === 0) {
-    throw new HttpError(502, 'AI nie przygotowało planu dla tego zdjęcia. Spróbuj innego.', 'empty')
-  }
-  return valid
+  return labels
 }
 
 function imageStepPrompt(title: string, description: string): string {
   return `Pierwsze zdjęcie: wzorzec (oryginalne zdjęcie).
-Drugie zdjęcie: rysunek użytkownika. Czarna kreska to ta z tego kroku i tylko ją oceniasz;
-szare kreski to wcześniejsze kroki — są kontekstem, nie przedmiotem oceny. Rysunek jest
+Drugie zdjęcie: rysunek użytkownika. Czarne kreski to ten krok — może być kilka pociągnięć,
+którymi użytkownik dorysowuje tę samą linię; oceniaj je razem jako jedną linię, a nie każde osobno.
+Szare kreski to wcześniejsze kroki — są kontekstem, nie przedmiotem oceny. Rysunek jest
 dopasowany do kadru, więc nie oceniaj jego położenia ani wielkości względem wzorca.
 Krok: "${title}"
 Opis kroku: "${description}"
@@ -224,9 +366,6 @@ Najpierw to, co jest źle i gdzie, potem to, co jest dobre. Bez wstępów, bez r
 Przykład stylu: "Kontur kubka jest za wąski u dołu. Elipsa otworu jest dobra i płynna."`
 }
 
-// Progi w opisie są tymi samymi stałymi, które liczy strokeEvaluation.ts — poza odchyleniem,
-// bo jego tolerancja rośnie z długością i grubością wzoru. Dlatego dla odchylenia model ma
-// patrzeć na gotowy `level`, a nie na piksele.
 const STROKE_SYSTEM = `Jesteś instruktorem rysunku. Oceniasz jedno pociągnięcie, którym ktoś odrysował wzorcową linię.
 
 Nie widzisz rysunku — dostajesz pomiary z algorytmu. Odczytuj je tak:
@@ -263,7 +402,6 @@ type StrokeComment = { mistake: string; fix: string }
 
 function parseStrokeComment(message: Anthropic.Message): StrokeComment {
   assertNotRefused(message)
-  // Schemat gwarantuje poprawny JSON tylko dla pełnej odpowiedzi.
   if (message.stop_reason === 'max_tokens') {
     throw new HttpError(502, 'Odpowiedź AI została ucięta. Spróbuj jeszcze raz.', 'truncated')
   }
@@ -276,24 +414,6 @@ function parseStrokeComment(message: Anthropic.Message): StrokeComment {
 
 async function handle(client: Anthropic, body: AiRequest): Promise<unknown> {
   switch (body.action) {
-    case 'image-steps': {
-      assertImagePayload(body.image, 'image')
-      const message = await client.messages.create({
-        model: MODEL,
-        max_tokens: 2048,
-        thinking: NO_THINKING,
-        output_config: { format: { type: 'json_schema', schema: IMAGE_STEPS_SCHEMA } },
-        messages: [{
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: body.image.mediaType, data: body.image.data } },
-            { type: 'text', text: IMAGE_STEPS_PROMPT },
-          ],
-        }],
-      })
-      return { steps: parseSteps(message) }
-    }
-
     case 'analyze-image-step': {
       assertImagePayload(body.referenceImage, 'referenceImage')
       assertImage(body.drawingImage, 'drawingImage')
@@ -309,9 +429,6 @@ async function handle(client: Anthropic, body: AiRequest): Promise<unknown> {
             {
               type: 'image',
               source: { type: 'base64', media_type: body.referenceImage.mediaType, data: body.referenceImage.data },
-              // Wzorzec jest ten sam przy każdej kresce, a jest największą częścią wejścia:
-              // odczyt z cache kosztuje 0,1x. Działa od 512 tokenów prefiksu — małe zdjęcie
-              // po prostu się nie zbuforuje, bez błędu.
               cache_control: { type: 'ephemeral' },
             },
             { type: 'image', source: { type: 'base64', media_type: 'image/png', data: body.drawingImage } },
@@ -322,6 +439,52 @@ async function handle(client: Anthropic, body: AiRequest): Promise<unknown> {
       return { text: completeSentences(message) }
     }
 
+    case 'plan-contours': {
+      assertImagePayload(body.image, 'image')
+      assertImagePayload(body.overlay, 'overlay')
+      assertContours(body.contours)
+      if (body.focus !== undefined && !Object.hasOwn(FOCUS_NOTES, body.focus as string)) {
+        throw new HttpError(400, 'Nieprawidłowe pole focus', 'invalid_input')
+      }
+      const note = body.focus ? FOCUS_NOTES[body.focus] : body.hasMask === true ? MASK_NOTE : ''
+      const list = body.contours
+        .map((c) => `${c.i}: part="${c.part ?? ''}" role=${c.role} box=[${c.box.map((n) => n.toFixed(2)).join(', ')}] len=${c.len.toFixed(3)} closed=${c.closed}`)
+        .join(String.fromCharCode(10))
+      const message = await client.messages.create({
+        model: MODEL,
+        max_tokens: 16000,
+        thinking: NO_THINKING,
+        output_config: { format: { type: 'json_schema', schema: CONTOUR_LABEL_SCHEMA } },
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: body.image.mediaType, data: body.image.data } },
+            { type: 'image', source: { type: 'base64', media_type: body.overlay.mediaType, data: body.overlay.data } },
+            { type: 'text', text: CONTOUR_LABEL_PROMPT + note + String.fromCharCode(10, 10) + 'KROKI (w kolejności rysowania):' + String.fromCharCode(10) + list },
+          ],
+        }],
+      })
+      return { labels: parseContourLabels(message, body.contours.map((c) => c.i)) }
+    }
+
+    case 'locate-parts': {
+      assertImagePayload(body.image, 'image')
+      const message = await client.messages.create({
+        model: MODEL,
+        max_tokens: 1000,
+        thinking: NO_THINKING,
+        output_config: { format: { type: 'json_schema', schema: LOCATE_SCHEMA } },
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: body.image.mediaType, data: body.image.data } },
+            { type: 'text', text: LOCATE_PROMPT },
+          ],
+        }],
+      })
+      return { parts: message.stop_reason === 'max_tokens' ? [] : parseLocatedParts(message) }
+    }
+
     case 'analyze-stroke': {
       assertText(body.stepTitle, 'stepTitle')
       assertMetrics(body.metrics)
@@ -329,8 +492,6 @@ async function handle(client: Anthropic, body: AiRequest): Promise<unknown> {
         model: MODEL,
         max_tokens: 300,
         thinking: NO_THINKING,
-        // Zmierzone: sam prompt to ~1250 tokenów, czyli powyżej progu 512 — i jest ten sam
-        // przy każdej kresce. Odczyt z cache kosztuje 0,1x, więc wejście tanieje ~4x.
         system: [{ type: 'text', text: STROKE_SYSTEM, cache_control: { type: 'ephemeral' } }],
         output_config: { format: { type: 'json_schema', schema: STROKE_SCHEMA } },
         messages: [{
@@ -339,7 +500,6 @@ async function handle(client: Anthropic, body: AiRequest): Promise<unknown> {
 Pomiary: ${JSON.stringify(body.metrics)}`,
         }],
       })
-      // Koszt tej akcji jest sednem wyboru modelu, więc zużycie tokenów idzie do logów.
       console.log('analyze-stroke usage', JSON.stringify(message.usage))
       return parseStrokeComment(message)
     }
@@ -349,11 +509,6 @@ Pomiary: ${JSON.stringify(body.metrics)}`,
   }
 }
 
-/**
- * Mapuje błędy na odpowiedzi dla klienta. Klasy SDK sprawdzane od najbardziej szczegółowej:
- * ponowienie ma sens tylko przy 429 / przeciążeniu / sieci, przy błędzie konfiguracji — nie.
- * (SDK samo ponawia 408/409/429/5xx i błędy połączenia 2 razy, zanim błąd tu trafi.)
- */
 function toHttpError(error: unknown): HttpError {
   if (error instanceof HttpError) return error
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
@@ -399,6 +554,9 @@ Deno.serve(async (req) => {
     const body = (await req.json().catch(() => {
       throw new HttpError(400, 'Nieprawidłowe żądanie.', 'invalid_input')
     })) as AiRequest
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new HttpError(400, 'Nieprawidłowe żądanie.', 'invalid_input')
+    }
     return json(await handle(new Anthropic({ apiKey }), body))
   } catch (error) {
     const failure = toHttpError(error)

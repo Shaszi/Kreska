@@ -3,19 +3,53 @@ import type { Point } from '../../../types/drawing'
 
 type PointerSample = Pick<PointerEvent, 'clientX' | 'clientY' | 'timeStamp'>
 
-/** Przybliżenie i przesunięcie widoku. Skala 1 i zerowe przesunięcie = brak transformacji. */
 export type CanvasView = {
   scale: number
   offsetX: number
   offsetY: number
+  /** Obrót płótna w radianach, zgodnie z ruchem wskazówek zegara na ekranie. */
+  rotation?: number
+}
+
+type Vec = { x: number; y: number }
+
+export function toScreen(p: Vec, view: CanvasView): Vec {
+  const r = view.rotation ?? 0
+  const cos = Math.cos(r)
+  const sin = Math.sin(r)
+  return {
+    x: view.scale * (cos * p.x - sin * p.y) + view.offsetX,
+    y: view.scale * (sin * p.x + cos * p.y) + view.offsetY,
+  }
+}
+
+export function toDrawing(q: Vec, view: CanvasView): Vec {
+  const r = view.rotation ?? 0
+  const cos = Math.cos(r)
+  const sin = Math.sin(r)
+  const dx = (q.x - view.offsetX) / view.scale
+  const dy = (q.y - view.offsetY) / view.scale
+  return { x: cos * dx + sin * dy, y: -sin * dx + cos * dy }
+}
+
+/** Widok o danej skali i obrocie, w którym punkt rysunku `anchor` leży w punkcie ekranu `screen`. */
+export function viewAnchored(anchor: Vec, screen: Vec, scale: number, rotation = 0): CanvasView {
+  const placed = toScreen(anchor, { scale, rotation, offsetX: 0, offsetY: 0 })
+  return { scale, rotation, offsetX: screen.x - placed.x, offsetY: screen.y - placed.y }
+}
+
+/** Różnica kątów sprowadzona do (-π, π] — obrót zawsze krótszą drogą. */
+export function angleDelta(from: number, to: number): number {
+  let d = (to - from) % (2 * Math.PI)
+  if (d > Math.PI) d -= 2 * Math.PI
+  if (d <= -Math.PI) d += 2 * Math.PI
+  return d
 }
 
 export const IDENTITY_VIEW: CanvasView = { scale: 1, offsetX: 0, offsetY: 0 }
 
-/** Prostokąt w układzie rysunku. */
 export type Bounds = { minX: number; minY: number; maxX: number; maxY: number }
 
-/** Prostokąt obejmujący wszystkie punkty. `null`, gdy nie ma czego obejmować. */
 export function strokesBounds(strokes: { points: Point[] }[]): Bounds | null {
   let minX = Infinity
   let minY = Infinity
@@ -32,13 +66,6 @@ export function strokesBounds(strokes: { points: Point[] }[]): Bounds | null {
   return minX === Infinity ? null : { minX, minY, maxX, maxY }
 }
 
-/**
- * Widok wpisujący `bounds` w płótno: wzorzec wypełnia kadr i stoi na środku, zamiast
- * siedzieć tam, gdzie akurat narysowano go w innym oknie. Skala jest wspólna dla osi X i Y,
- * więc nic się nie rozciąga, i jest to zwykły `CanvasView` — kreski użytkownika przechodzą
- * przez `createPointFromPointerEvent`, które go odwraca, więc ocena dalej porównuje
- * wzorzec i kreskę w jednym układzie.
- */
 export function fitView(
   bounds: Bounds | null,
   width: number,
@@ -47,8 +74,6 @@ export function fitView(
   limits: { min: number; max: number },
 ): CanvasView {
   if (!bounds || width <= 0 || height <= 0) return IDENTITY_VIEW
-  // Zero-wymiarowy wzorzec (pionowa kreska) nie może dzielić przez zero ani wymuszać
-  // skali z osi, której nie ma — stąd dolna granica 1 px.
   const boxWidth = Math.max(1, bounds.maxX - bounds.minX)
   const boxHeight = Math.max(1, bounds.maxY - bounds.minY)
   const usableWidth = Math.max(1, width - 2 * padding)
@@ -62,28 +87,61 @@ export function fitView(
 }
 
 /**
- * Punkty zapisujemy w układzie rysunku, nie ekranu — inaczej po przybliżeniu kreska
- * wylądowałaby w innym miejscu niż wzorzec i ocena porównywałaby nieporównywalne.
- * Dlatego transformacja widoku jest tu odwracana.
+ * Widok z obrysem `bounds` na środku ekranu, albo `null`, gdy już jest blisko środka.
+ * Nigdy nie przybliża; oddala tylko wtedy, gdy obrys nie mieści się w obecnej skali.
  */
+export function centerView(
+  view: CanvasView,
+  bounds: Bounds,
+  width: number,
+  height: number,
+  padding: number,
+  limits: { min: number; max: number },
+): CanvasView | null {
+  const rotation = view.rotation ?? 0
+  const corners = [
+    { x: bounds.minX, y: bounds.minY },
+    { x: bounds.maxX, y: bounds.minY },
+    { x: bounds.minX, y: bounds.maxY },
+    { x: bounds.maxX, y: bounds.maxY },
+  ].map((p) => toScreen(p, { scale: 1, rotation, offsetX: 0, offsetY: 0 }))
+  const boxWidth = Math.max(1, Math.max(...corners.map((p) => p.x)) - Math.min(...corners.map((p) => p.x)))
+  const boxHeight = Math.max(1, Math.max(...corners.map((p) => p.y)) - Math.min(...corners.map((p) => p.y)))
+  const fit = Math.min(Math.max(1, width - 2 * padding) / boxWidth, Math.max(1, height - 2 * padding) / boxHeight)
+  const scale = Math.max(limits.min, Math.min(limits.max, view.scale, fit))
+  const center = { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 }
+  const screenCenter = { x: width / 2, y: height / 2 }
+
+  const now = toScreen(center, view)
+  if (scale === view.scale && Math.hypot(now.x - screenCenter.x, now.y - screenCenter.y) < 0.08 * Math.min(width, height)) {
+    return null
+  }
+  return viewAnchored(center, screenCenter, scale, rotation)
+}
+
+/**
+ * Widok pośredni między `from` i `to` dla `t` od 0 do 1. Skala interpolowana
+ * logarytmicznie, obrót krótszą drogą, a punkt rysunku na środku ekranu jedzie jednostajnie.
+ */
+export function lerpView(from: CanvasView, to: CanvasView, t: number, width: number, height: number): CanvasView {
+  const scale = from.scale * Math.pow(to.scale / from.scale, t)
+  const fromRotation = from.rotation ?? 0
+  const rotation = fromRotation + angleDelta(fromRotation, to.rotation ?? 0) * t
+  const screenCenter = { x: width / 2, y: height / 2 }
+  const a = toDrawing(screenCenter, from)
+  const b = toDrawing(screenCenter, to)
+  return viewAnchored({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, screenCenter, scale, rotation)
+}
+
 export function createPointFromPointerEvent(
   sample: PointerSample,
   bounds: DOMRect,
   view: CanvasView = IDENTITY_VIEW,
 ): Point {
-  const screenX = sample.clientX - bounds.left
-  const screenY = sample.clientY - bounds.top
-  return {
-    x: (screenX - view.offsetX) / view.scale,
-    y: (screenY - view.offsetY) / view.scale,
-    // High-resolution epoch time; Date.now() has 1 ms (or coarser) resolution,
-    // which is too imprecise for velocity-based filtering
-    timestamp: performance.timeOrigin + sample.timeStamp,
-  }
+  const p = toDrawing({ x: sample.clientX - bounds.left, y: sample.clientY - bounds.top }, view)
+  return { x: p.x, y: p.y, timestamp: performance.timeOrigin + sample.timeStamp }
 }
 
-// Browsers deliver at most one pointermove per frame and merge the remaining
-// hardware samples into it. Reading them back recovers the full input resolution.
 export function getPointsFromPointerEvent(
   event: ReactPointerEvent<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,

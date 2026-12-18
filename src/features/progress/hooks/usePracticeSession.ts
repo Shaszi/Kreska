@@ -7,28 +7,23 @@ type SessionParams = {
   title: string
   stepsTotal: number
   referenceId?: string | null
+  photoPath?: string | null
+  course?: unknown[] | null
+  existingSessionId?: string | null
 }
 
 type UsePracticeSessionResult = {
-  /** Zapisuje próbę; sesja w bazie jest tworzona leniwie przy pierwszej próbie. */
   recordAttempt: (attempt: Omit<Parameters<typeof progressService.recordAttempt>[0], 'sessionId'>) => void
-  /** Oznacza rysunek jako ukończony — to on liczy się do dziennego celu. */
   complete: (finalStrokes: Stroke[]) => Promise<void>
-  /** Porzuca próbę danego kroku: usuwa wiersz z bazy i wycofuje jej wynik ze średniej. */
   discardAttempt: (stepIndex: number) => void
-  /** Porzuca bieżącą sesję (np. po zmianie wzorca lub wyczyszczeniu płótna). */
   reset: () => void
+  saveProgress: (stepIndex: number, strokes: Stroke[]) => void
+  rename: (title: string) => Promise<string>
   saveError: string | null
 }
 
-/**
- * Zapisuje przebieg ćwiczenia w bazie. Błędy zapisu nie blokują rysowania —
- * są tylko raportowane przez `saveError`.
- */
 export function usePracticeSession(params: SessionParams | null): UsePracticeSessionResult {
   const sessionIdRef = useRef<Promise<string> | null>(null)
-  // Po kroku, nie lista: powtórzenie kreski nadpisuje swój wynik, zamiast dopisywać
-  // kolejny i zawyżać średnią sesji.
   const scoresRef = useRef<Map<number, number>>(new Map())
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -46,9 +41,12 @@ export function usePracticeSession(params: SessionParams | null): UsePracticeSes
     const current = paramsRef.current
     if (!current) return null
     if (!sessionIdRef.current) {
-      sessionIdRef.current = progressService.startSession(current)
-      sessionIdRef.current.catch(() => {
-        sessionIdRef.current = null
+      const session = current.existingSessionId
+        ? Promise.resolve(current.existingSessionId)
+        : progressService.startSession(current)
+      sessionIdRef.current = session
+      session.catch(() => {
+        if (sessionIdRef.current === session) sessionIdRef.current = null
       })
     }
     return sessionIdRef.current
@@ -70,12 +68,23 @@ export function usePracticeSession(params: SessionParams | null): UsePracticeSes
   const discardAttempt = useCallback<UsePracticeSessionResult['discardAttempt']>(
     (stepIndex) => {
       scoresRef.current.delete(stepIndex)
-      // Sesja jeszcze nie istnieje = nie ma czego usuwać.
       sessionIdRef.current
         ?.then((sessionId) => progressService.deleteAttempts(sessionId, stepIndex))
         .catch(report)
     },
     [report],
+  )
+
+  const saveProgress = useCallback<UsePracticeSessionResult['saveProgress']>(
+    (stepIndex, strokes) => {
+      const session = ensureSession()
+      if (!session) return
+      session
+        .then((sessionId) => progressService.saveProgress({ sessionId, stepIndex, strokes }))
+        .then(() => setSaveError(null))
+        .catch(report)
+    },
+    [ensureSession, report],
   )
 
   const reset = useCallback(() => {
@@ -103,11 +112,16 @@ export function usePracticeSession(params: SessionParams | null): UsePracticeSes
       } catch (error) {
         report(error)
       } finally {
-        reset()
+        if (sessionIdRef.current === session) reset()
       }
     },
     [ensureSession, report, reset],
   )
 
-  return { recordAttempt, discardAttempt, complete, reset, saveError }
+  const rename = useCallback(async (title: string) => {
+    const session = sessionIdRef.current
+    return session ? progressService.renameProject(await session, title) : title.trim()
+  }, [])
+
+  return { recordAttempt, discardAttempt, complete, reset, saveProgress, rename, saveError }
 }

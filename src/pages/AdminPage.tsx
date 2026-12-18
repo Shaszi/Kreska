@@ -1,3 +1,4 @@
+import { buttonStyles } from '../components/buttonStyles'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Eyebrow, PageHeader, Panel, Segmented, Spinner } from '../components/ui'
@@ -24,7 +25,7 @@ const ROLE_FILTERS: { value: RoleFilter; label: string }[] = [
 
 const ROLE_TONE: Record<Role, string> = {
   admin: 'bg-accent text-on-accent',
-  moderator: 'bg-violet text-on-accent',
+  moderator: 'bg-success text-on-accent',
 }
 
 export function AdminPage() {
@@ -65,8 +66,6 @@ export function AdminPage() {
 
   const moderators = users.filter((entry) => entry.roles.length > 0).length
 
-  // Filtrowanie po stronie klienta: lista profili jest już w pamięci, więc zapytanie
-  // do bazy na każdą literę byłoby pracą bez zysku.
   const visible = useMemo(
     () => users.filter((entry) => matchesRole(entry, roleFilter) && matchesQuery(entry, query)),
     [query, roleFilter, users],
@@ -80,7 +79,7 @@ export function AdminPage() {
       >
         <Link
           to="/app/moderation"
-          className="inline-flex min-h-10 items-center rounded-full border-2 border-ink-faint px-4 text-sm font-bold text-ink transition hover:border-ink"
+          className={`${buttonStyles.secondary} inline-flex min-h-10 items-center px-4 text-sm`}
         >
           Kolejka moderacji
         </Link>
@@ -97,7 +96,7 @@ export function AdminPage() {
         </Panel>
       </div>
 
-      {message && <p className="rounded-[16px] bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{message}</p>}
+      {message && <p className="bg-danger-soft rounded-xl px-3.5 py-3 text-sm font-medium text-danger">{message}</p>}
 
       <Panel className="p-[18px]">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -115,7 +114,7 @@ export function AdminPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Szukaj po nazwie lub id…"
-              className="min-h-11 w-full rounded-full border border-ink-faint bg-surface px-4 text-[15px] text-ink transition placeholder:text-ink-faint focus:border-accent focus:outline-none"
+              className="min-h-11 rounded-xl w-full border border-ink-faint bg-surface px-4 text-[15px] text-ink transition placeholder:text-ink-faint focus:border-accent focus:outline-none"
             />
           </label>
           <Segmented
@@ -135,7 +134,7 @@ export function AdminPage() {
                 key={entry.id}
                 className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0"
               >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan text-sm font-bold text-on-accent">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-on-accent">
                   {entry.displayName.slice(0, 1).toUpperCase()}
                 </span>
 
@@ -150,7 +149,7 @@ export function AdminPage() {
                   {entry.roles.map((role) => (
                     <span
                       key={role}
-                      className={`inline-flex min-h-[30px] items-center rounded-full px-3 text-[12.5px] font-bold ${ROLE_TONE[role]}`}
+                      className={`inline-flex min-h-[30px] rounded-xl items-center px-3 text-[12.5px] font-bold ${ROLE_TONE[role]}`}
                     >
                       {ROLE_LABELS[role]}
                     </span>

@@ -1,60 +1,31 @@
-import type { ComponentType, SVGProps } from 'react'
+import { buttonStyles } from './buttonStyles'
+import { useCallback, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/authContext'
-import { roleLabel, type Role } from '../features/auth/rolesService'
-import { useProgress } from '../features/progress/hooks/useProgress'
 import { BrandMark } from './BrandMark'
-import { ChartIcon, HomeIcon, ImageIcon, LayersIcon, LogOutIcon, PencilIcon } from './icons'
+import { LogOutIcon } from './icons'
+import { RoleBadge, StreakChip, UserAvatar } from './shell/HeaderBadges'
+import { userLabel } from './shell/userLabel'
+import { NavDrawer } from './shell/NavDrawer'
+import { navItemsFor } from './shell/navItems'
+import { SettingsProvider } from '../features/settings/SettingsProvider'
 
-type NavItem = {
-  to: string
-  label: string
-  shortLabel: string
-  icon: ComponentType<SVGProps<SVGSVGElement>>
-  end?: boolean
-}
-
-// Etykiety i kolejność wprost z projektu.
-const navItems: NavItem[] = [
-  { to: '/app', label: 'Start', shortLabel: 'Start', icon: HomeIcon, end: true },
-  { to: '/app/practice', label: 'Ćwicz', shortLabel: 'Ćwicz', icon: PencilIcon, end: true },
-  { to: '/app/library', label: 'Biblioteka', shortLabel: 'Biblioteka', icon: LayersIcon },
-  { to: '/app/references', label: 'Moje wzorce', shortLabel: 'Edytor', icon: PencilIcon },
-  { to: '/app/practice/image', label: 'Ze zdjęcia', shortLabel: 'Zdjęcie', icon: ImageIcon },
-  { to: '/app/progress', label: 'Postęp', shortLabel: 'Postęp', icon: ChartIcon },
-]
-
-function initials(label: string): string {
-  const parts = label.trim().split(/[\s@._-]+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase()
-}
-
-function userLabel(user: ReturnType<typeof useAuth>['user']): string {
-  const meta = user?.user_metadata as { display_name?: string; full_name?: string; name?: string } | undefined
-  return meta?.display_name || meta?.full_name || meta?.name || user?.email || ''
-}
+const DRAWER_ID = 'app-nav-drawer'
 
 export function AppShell() {
   const { user, signOut, roles, hasRole } = useAuth()
-
-  // Trasy ról dokładamy do nawigacji dopiero, gdy rola jest znana.
-  const items: NavItem[] = [
-    ...navItems,
-    ...(hasRole('moderator') ? [{ to: '/app/moderation', label: 'Moderacja', shortLabel: 'Moderacja', icon: ChartIcon }] : []),
-    ...(hasRole('admin') ? [{ to: '/app/admin', label: 'Panel', shortLabel: 'Panel', icon: HomeIcon }] : []),
-  ]
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setIsMenuOpen(false), [])
+  const items = navItemsFor(hasRole)
   const name = userLabel(user)
 
   return (
     <div className="flex min-h-screen flex-col text-ink">
-      <header className="mx-auto flex w-full max-w-[1520px] flex-wrap items-center justify-between gap-4 px-4 py-4 md:px-6">
-        <BrandMark />
+      <header className="border-b-2 border-line bg-surface">
+      <div className="mx-auto flex min-h-16 rounded-xl w-full max-w-[1520px] items-stretch justify-between gap-6 px-4 md:px-6">
+        <BrandMark className="self-center" />
 
-        <nav
-          className="hidden flex-wrap gap-1 md:flex"
-          aria-label="Nawigacja główna"
-        >
+        <nav className="hidden gap-1 xl:flex" aria-label="Nawigacja główna">
           {items.map(({ to, label, icon: ItemIcon, end }) => (
             <NavLink
               key={to}
@@ -62,8 +33,8 @@ export function AppShell() {
               end={end}
               className={({ isActive }) =>
                 [
-                  'flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition',
-                  isActive ? 'bg-surface-dim text-ink' : 'text-ink-faint hover:text-ink',
+                  'flex min-h-10 items-center gap-2 self-center rounded-xl px-3 text-[15px] font-bold whitespace-nowrap transition-colors',
+                  isActive ? 'bg-primary-soft text-ink' : 'text-ink-faint hover:bg-surface-dim hover:text-ink',
                 ].join(' ')
               }
             >
@@ -73,99 +44,54 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <StreakChip />
-          <RoleBadge roles={roles} />
-          <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan text-sm font-bold text-on-accent"
-            title={name}
-            aria-hidden
-          >
-            {initials(name)}
+          <span className="hidden xl:contents">
+            <RoleBadge roles={roles} />
+            <UserAvatar name={name} />
+            <button
+              type="button"
+              onClick={signOut}
+              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-ink-faint transition-colors hover:bg-surface-dim hover:text-ink"
+            >
+              <LogOutIcon className="h-4 w-4" />
+              Wyloguj
+            </button>
           </span>
           <button
             type="button"
-            onClick={signOut}
-            className="flex min-h-11 items-center gap-2 rounded-full bg-surface-dim px-4 text-sm font-semibold text-ink-soft transition hover:bg-line-strong hover:text-ink"
+            onClick={() => setIsMenuOpen(true)}
+            aria-expanded={isMenuOpen}
+            aria-controls={DRAWER_ID}
+            className={`${buttonStyles.secondary} flex min-h-10 items-center gap-2 px-3 text-sm xl:hidden`}
           >
-            <LogOutIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Wyloguj</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            Menu
           </button>
         </div>
+      </div>
       </header>
 
-      <main className="flex min-h-0 flex-1 px-4 pb-24 md:px-6 md:pb-8">
+      <main className="flex min-h-0 flex-1 px-4 pt-6 pb-10 md:px-6">
         <div className="mx-auto flex min-h-0 w-full max-w-[1520px] flex-1">
-          <Outlet />
+          <SettingsProvider>
+            <Outlet />
+          </SettingsProvider>
         </div>
       </main>
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface md:hidden"
-        aria-label="Nawigacja główna"
-      >
-        {items.map(({ to, shortLabel, icon: ItemIcon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              [
-                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition',
-                isActive ? 'text-accent' : 'text-ink-faint',
-              ].join(' ')
-            }
-          >
-            <ItemIcon className="h-5 w-5" />
-            {shortLabel}
-          </NavLink>
-        ))}
-      </nav>
+      <NavDrawer
+        id={DRAWER_ID}
+        isOpen={isMenuOpen}
+        onClose={closeMenu}
+        items={items}
+        name={name}
+        email={user?.email ?? ''}
+        roles={roles}
+        onSignOut={signOut}
+      />
     </div>
-  )
-}
-
-/**
- * Odznaka serii w pasku — w projekcie jest widoczna na każdym ekranie.
- *
- * shortcut: osobna instancja useProgress, więc na Starcie i Postępie dane lecą dwa razy.
- * Przenieść do wspólnego kontekstu albo cache zapytań, gdy dojdzie trzeci konsument.
- */
-function StreakChip() {
-  const { streaks, isLoading } = useProgress()
-  if (isLoading || streaks.current === 0) return null
-
-  return (
-    <span className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[rgb(255_154_61_/_0.14)] px-3.5 text-sm font-bold text-orange">
-      <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden>
-        <path
-          d="M7 0C8 4 13 6 13 10.5A6 6 0 0 1 1 10.5C1 8 3 7 4 5c.5 2 1.5 3 2.5 3C6 5 6 2 7 0z"
-          fill="currentColor"
-        />
-      </svg>
-      <span className="font-mono">{streaks.current}</span>
-    </span>
-  )
-}
-
-/**
- * Rola użytkownika w nagłówku. Administrator na cytrynowo, moderator na fioletowo,
- * zwykły użytkownik na spokojnie — kolor niesie hierarchię bez czytania napisu.
- */
-function RoleBadge({ roles }: { roles: Role[] }) {
-  const label = roleLabel(roles)
-  const tone = roles.includes('admin')
-    ? 'bg-accent text-on-accent'
-    : roles.includes('moderator')
-      ? 'bg-violet text-on-accent'
-      : 'bg-surface-dim text-ink-faint'
-
-  return (
-    <span
-      className={`hidden min-h-[34px] items-center rounded-full px-3.5 text-[13px] font-bold sm:inline-flex ${tone}`}
-      title={`Twoja rola: ${label}`}
-    >
-      {label}
-    </span>
   )
 }

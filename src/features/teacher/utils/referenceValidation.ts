@@ -32,10 +32,7 @@ export function isModernStroke(value: unknown): value is Stroke {
   )
 }
 
-// Pola są tu wypisane celowo — to biała lista na granicy zaufania, nie przeoczenie.
-// `value` pochodzi z importowanego pliku JSON albo z wiersza bazy, więc spread (`...value`)
-// przepuściłby dowolne obce pola do stanu aplikacji i dalej do Supabase.
-// Dodając nowe pole do Stroke/Point, dopisz je TUTAJ wraz z walidacją w isModernStroke/isPoint.
+// Kopiujemy wyłącznie zweryfikowane pola z importowanego JSON lub rekordu bazy.
 export function normalizeStroke(value: unknown): Stroke | null {
   if (isModernStroke(value)) {
     return {
@@ -46,7 +43,6 @@ export function normalizeStroke(value: unknown): Stroke | null {
     }
   }
 
-  // Legacy migration: old format stored a stroke as Point[].
   if (Array.isArray(value) && value.every((point) => isPoint(point))) {
     return {
       brushSize: DEFAULT_BRUSH_SIZE,
@@ -95,12 +91,6 @@ export function isStrokeCollectionEmpty(strokes: Stroke[]): boolean {
   return strokes.length === 0 || strokes.every((stroke) => stroke.points.length === 0)
 }
 
-/**
- * Parsowanie pliku JSON wrzuconego przez użytkownika — jedyna granica zaufania dla
- * danych z dysku. Celowo używa `normalizeReference`, a nie samego type guarda: ona
- * kopiuje po białej liście, więc obce pola z obcego pliku nie wchodzą do stanu aplikacji
- * ani dalej do bazy. Przy okazji akceptuje stary format kresek jako gołe `Point[]`.
- */
 export function parseImportedReference(jsonText: string): StorageResult<ReferenceDrawing | null> {
   let parsed: unknown
   try {

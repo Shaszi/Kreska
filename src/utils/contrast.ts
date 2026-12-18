@@ -12,8 +12,17 @@ function luminance(hex: string): number {
   )
 }
 
-/** Kontrast WCAG między dwoma kolorami #rrggbb. Zwraca 1–21. */
 export function contrastRatio(a: string, b: string): number {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (lighter + 0.05) / (darker + 0.05)
+}
+
+/** Kolor po nałożeniu półprzezroczystej kreski na jednolite tło sRGB. */
+export function blendHex(color: string, background: string, opacity: number): string {
+  const channels = [1, 3, 5].map((i) => {
+    const front = parseInt(color.slice(i, i + 2), 16)
+    const back = parseInt(background.slice(i, i + 2), 16)
+    return Math.round(front * opacity + back * (1 - opacity)).toString(16).padStart(2, '0')
+  })
+  return '#' + channels.join('')
 }

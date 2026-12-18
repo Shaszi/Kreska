@@ -26,7 +26,7 @@ export function ModerationPage() {
   const decide = useCallback(async (id: string, approved: boolean) => {
     const reason = approved
       ? undefined
-      : // Powód trafia do autora, więc pytamy o niego zamiast odrzucać bez słowa.
+      :
         (window.prompt('Powód odrzucenia (zobaczy go autor):') ?? undefined)
 
     if (!approved && !reason) return
@@ -47,7 +47,7 @@ export function ModerationPage() {
         title="Kolejka moderacji"
         description="Wzorce zgłoszone do wspólnej biblioteki. Rysunki renderują się tutaj z kresek — nie ma żadnych plików na serwerze."
       >
-        <span className="inline-flex min-h-[34px] items-center rounded-full bg-warn-soft px-3.5 text-[13px] font-bold text-warn">
+        <span className="inline-flex min-h-[34px] rounded-xl items-center bg-warn-soft px-3.5 text-[13px] font-bold text-warn">
           {references.length} w kolejce
         </span>
       </PageHeader>

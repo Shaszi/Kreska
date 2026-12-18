@@ -47,6 +47,13 @@ export const LayersIcon = (props: IconProps) => (
   </Icon>
 )
 
+export const SettingsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+  </Icon>
+)
+
 export const ChartIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4 20V4M4 20h16" />
@@ -57,18 +64,6 @@ export const ChartIcon = (props: IconProps) => (
 export const LogOutIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4" />
-  </Icon>
-)
-
-export const ArrowRightIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Icon>
-)
-
-export const FlameIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <path d="M12 21c3.9 0 6.5-2.6 6.5-6.2 0-3.9-3.1-6.4-4.3-10.3-1.9 1.6-2.7 3.6-2.7 5.4-1.2-.8-2-2-2.2-3.2C7.2 8.6 5.5 11.3 5.5 14.8 5.5 18.4 8.1 21 12 21z" />
   </Icon>
 )
 

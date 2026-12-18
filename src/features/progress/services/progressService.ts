@@ -2,6 +2,7 @@ import { supabase } from '../../../lib/supabase'
 import type { Json, Tables } from '../../../lib/database.types'
 import type { Stroke } from '../../../types/drawing'
 import type { DailyActivity } from '../utils/goalProgress'
+import { photoService } from './photoService'
 
 export type Profile = {
   id: string
@@ -16,15 +17,25 @@ export type PracticeMode = 'reference' | 'image'
 export type PracticeAttempt = {
   stepIndex: number
   score: number | null
-  /** Komentarz algorytmu. */
   feedback: string | null
-  /** Komentarz modelu AI. */
   aiFeedback: string | null
   createdAt: string
 }
 
+export type ImageProject = {
+  id: string
+  title: string
+  stepIndex: number
+  stepsTotal: number
+  photoPath: string
+  strokes: Stroke[]
+  startedAt: string
+  isDone: boolean
+}
+
 export type PracticeSessionSummary = {
   id: string
+  photoPath: string | null
   mode: PracticeMode
   title: string
   stepsTotal: number
@@ -48,6 +59,7 @@ function toProfile(row: Tables<'profiles'>): Profile {
 function toSession(row: Tables<'practice_sessions'>): PracticeSessionSummary {
   return {
     id: row.id,
+    photoPath: row.photo_path,
     mode: row.mode as PracticeMode,
     title: row.title,
     stepsTotal: row.steps_total,
@@ -102,11 +114,24 @@ export const progressService = {
     return data.map(toSession)
   },
 
+  async getSessionsPage(page: number, pageSize: number): Promise<{ sessions: PracticeSessionSummary[]; total: number }> {
+    const { data, error, count } = await supabase
+      .from('practice_sessions')
+      .select('*', { count: 'exact' })
+      .not('completed_at', 'is', null)
+      .order('completed_at', { ascending: false })
+      .range(page * pageSize, (page + 1) * pageSize - 1)
+    if (error) fail('Nie udało się pobrać historii', error)
+    return { sessions: data.map(toSession), total: count ?? 0 }
+  },
+
   async startSession(params: {
     mode: PracticeMode
     title: string
     stepsTotal: number
     referenceId?: string | null
+    photoPath?: string | null
+    course?: unknown[] | null
   }): Promise<string> {
     const { data, error } = await supabase
       .from('practice_sessions')
@@ -115,6 +140,8 @@ export const progressService = {
         title: params.title.slice(0, 200),
         steps_total: params.stepsTotal,
         reference_id: params.referenceId ?? null,
+        photo_path: params.photoPath ?? null,
+        course: (params.course ?? null) as Json,
       })
       .select('id')
       .single()
@@ -127,9 +154,7 @@ export const progressService = {
     stepIndex: number
     stroke: Stroke
     score: number | null
-    /** Komentarz modelu AI (tryb zdjęcia). */
     aiFeedback?: string | null
-    /** Komentarz z algorytmicznej oceny kreski (tryb wzorca). */
     feedback?: string | null
     metrics?: Record<string, unknown> | null
   }): Promise<void> {
@@ -148,7 +173,78 @@ export const progressService = {
     if (error) fail('Nie udało się zapisać próby', error)
   },
 
-  /** Historia kroków jednej sesji — to z niej ekran postępu pokazuje, co model napisał. */
+  async listImageProjects(limit = 12): Promise<ImageProject[]> {
+    const { data, error } = await supabase
+      .from('practice_sessions')
+      .select('id, title, step_index, steps_total, photo_path, final_strokes, started_at, completed_at')
+      .eq('mode', 'image')
+      .not('photo_path', 'is', null)
+      .order('started_at', { ascending: false })
+      .limit(limit)
+    if (error) fail('Nie udało się pobrać projektów', error)
+    return data.map((row) => ({
+      id: row.id,
+      title: row.title,
+      stepIndex: row.step_index ?? 0,
+      stepsTotal: row.steps_total,
+      photoPath: row.photo_path as string,
+      strokes: (row.final_strokes as Stroke[] | null) ?? [],
+      startedAt: row.started_at,
+      isDone: row.completed_at !== null,
+    }))
+  },
+
+  async saveProgress(params: { sessionId: string; stepIndex: number; strokes: Stroke[] }): Promise<void> {
+    const { error } = await supabase
+      .from('practice_sessions')
+      .update({
+        step_index: params.stepIndex,
+        steps_completed: params.stepIndex,
+        final_strokes: params.strokes as unknown as Json,
+      })
+      .eq('id', params.sessionId)
+    if (error) fail('Nie udało się zapisać postępu', error)
+  },
+
+  async renameProject(sessionId: string, title: string): Promise<string> {
+    const clean = title.trim().slice(0, 200)
+    if (!clean) throw new Error('Nazwa nie może być pusta.')
+    const { error } = await supabase.from('practice_sessions').update({ title: clean }).eq('id', sessionId)
+    if (error) fail('Nie udało się zmienić nazwy', error)
+    return clean
+  },
+
+  async deleteProject(sessionId: string, photoPath: string | null): Promise<void> {
+    // Bez .select('id') PostgREST nie zgłasza błędu, gdy RLS nie dopuści wiersza.
+    const { data, error } = await supabase.from('practice_sessions').delete().eq('id', sessionId).select('id')
+    if (error) fail('Nie udało się usunąć projektu', error)
+    if (data.length === 0) throw new Error('Nie możesz usunąć tego projektu.')
+    if (photoPath) await photoService.remove(photoPath).catch((err) => console.error(err))
+  },
+
+  async getProject(sessionId: string): Promise<{
+    title: string
+    photoPath: string | null
+    course: unknown[] | null
+    stepIndex: number
+    strokes: Stroke[]
+  } | null> {
+    const { data, error } = await supabase
+      .from('practice_sessions')
+      .select('title, photo_path, course, step_index, final_strokes')
+      .eq('id', sessionId)
+      .maybeSingle()
+    if (error) fail('Nie udało się otworzyć projektu', error)
+    if (!data) return null
+    return {
+      title: data.title,
+      photoPath: data.photo_path,
+      course: Array.isArray(data.course) ? (data.course as unknown[]) : null,
+      stepIndex: data.step_index ?? 0,
+      strokes: (data.final_strokes as Stroke[] | null) ?? [],
+    }
+  },
+
   async getAttempts(sessionId: string): Promise<PracticeAttempt[]> {
     const { data, error } = await supabase
       .from('practice_attempts')
@@ -166,7 +262,6 @@ export const progressService = {
     }))
   },
 
-  /** Porzucona próba (powtórzenie kreski albo cofnięcie kroku) nie ma prawa zostać w historii. */
   async deleteAttempts(sessionId: string, stepIndex: number): Promise<void> {
     const { error } = await supabase
       .from('practice_attempts')

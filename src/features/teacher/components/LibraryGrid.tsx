@@ -15,9 +15,7 @@ export type LibraryAction = {
   label: string
   onRun: (id: string) => void | Promise<void>
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  /** Gdy zwróci false, przycisk nie pojawia się na tej karcie. */
   when?: (reference: ReferenceDrawing) => boolean
-  /** Dwustopniowe potwierdzenie — dla akcji nieodwracalnych. */
   confirm?: boolean
 }
 
@@ -26,11 +24,13 @@ export function LibraryGrid({
   isLoading,
   emptyText,
   actions,
+  showStatus = true,
 }: {
   references: ReferenceDrawing[]
   isLoading: boolean
   emptyText: string
   actions: LibraryAction[]
+  showStatus?: boolean
 }) {
   const [confirming, setConfirming] = useState<string | null>(null)
 
@@ -40,7 +40,7 @@ export function LibraryGrid({
 
   if (references.length === 0) {
     return (
-      <p className="rounded-[22px] border border-dashed border-line-strong px-5 py-12 text-center text-ink-soft">
+      <p className="border border-dashed rounded-2xl border-line-strong px-5 py-12 text-center text-ink-soft">
         {emptyText}
       </p>
     )
@@ -55,11 +55,10 @@ export function LibraryGrid({
         return (
           <li
             key={reference.id}
-            className="flex flex-col gap-3 rounded-[24px] border border-line bg-surface p-3"
+            className="flex flex-col gap-3 border border-line bg-surface rounded-2xl p-3"
           >
             <div
-              className="grid aspect-[4/3] place-items-center rounded-[16px] bg-paper-dim"
-              style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+              className="canvas-dots sheet grid aspect-[4/3] place-items-center rounded-xl bg-paper-dim"
             >
               <StrokeThumbnail strokes={reference.strokes} className="h-[78%] w-[78%]" />
             </div>
@@ -72,9 +71,11 @@ export function LibraryGrid({
                 {reference.strokes.length} {plural(reference.strokes.length, 'kreska', 'kreski', 'kresek')}
                 {reference.authorName ? ` · ${reference.authorName}` : ''}
               </span>
-              <span className={`mt-1 self-start rounded-full px-2.5 py-1 text-[12px] font-bold ${status.tone}`}>
-                {status.label}
-              </span>
+              {showStatus && (
+                <span className={`mt-1 self-start rounded-lg px-2.5 py-1 text-[12px] font-bold ${status.tone}`}>
+                  {status.label}
+                </span>
+              )}
               {reference.publication === 'rejected' && reference.moderationReason && (
                 <span className="text-[12.5px] text-danger">Powód: {reference.moderationReason}</span>
               )}

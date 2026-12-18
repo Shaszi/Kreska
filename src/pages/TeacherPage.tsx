@@ -165,14 +165,14 @@ export function TeacherPage() {
             <>
               <form
                 onSubmit={handleSave}
-                className="flex flex-col gap-2 rounded-[18px] border border-line bg-surface p-2 sm:flex-row sm:items-center"
+                className="flex flex-col gap-2 border border-line bg-surface rounded-2xl p-2 sm:flex-row sm:items-center"
               >
                 <input
                   value={referenceName}
                   onChange={(event) => setReferenceName(event.target.value)}
                   placeholder={`Nazwa wzorca, np. „Wzorzec ${references.length + 1}”`}
                   maxLength={120}
-                  className="min-w-0 flex-1 min-h-11 rounded-full bg-transparent px-3 text-[15px] text-ink placeholder:text-ink-faint focus:bg-surface-dim focus:outline-none"
+                  className="min-w-0 flex-1 min-h-11 rounded-xl bg-transparent px-3 text-[15px] text-ink placeholder:text-ink-faint focus:bg-surface-dim focus:outline-none"
                   aria-label="Nazwa wzorca"
                 />
                 <Button type="submit" variant="primary" disabled={isSaving || strokes.length === 0}>
