@@ -1,18 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { buttonStyles } from './buttonStyles'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = keyof typeof buttonStyles
 type ButtonSize = 'sm' | 'md'
 
-const variantClass: Record<ButtonVariant, string> = {
-  primary: 'btn-primary',
-  secondary: 'btn-secondary',
-  ghost: 'rounded-xl bg-surface-dim font-bold text-ink-soft transition-colors hover:bg-line hover:text-ink',
-  danger: 'btn-secondary text-danger',
-}
-
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'min-h-10 rounded-xl px-4 text-sm',
-  md: 'min-h-12 rounded-xl px-6 text-[15px]',
+  sm: 'min-h-10 px-4 text-sm',
+  md: 'min-h-12 px-6 text-[15px]',
 }
 
 export function Button({
@@ -27,7 +21,7 @@ export function Button({
       className={[
         'inline-flex items-center justify-center gap-2',
         'disabled:pointer-events-none disabled:opacity-40',
-        variantClass[variant],
+        buttonStyles[variant],
         sizeClass[size],
         className,
       ].join(' ')}

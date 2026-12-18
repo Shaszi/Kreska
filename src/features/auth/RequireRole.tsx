@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../components/buttonStyles'
 import { Link, Outlet } from 'react-router-dom'
 import { Spinner } from '../../components/ui'
 import { useAuth } from './authContext'
@@ -23,7 +24,7 @@ export function RequireRole({ role }: { role: Role }) {
         </p>
         <Link
           to="/app"
-          className="mt-2 inline-flex min-h-12 items-center btn-primary px-[22px] "
+          className={`${buttonStyles.primary} mt-2 inline-flex min-h-12 items-center px-[22px]`}
         >
           Wróć na start
         </Link>

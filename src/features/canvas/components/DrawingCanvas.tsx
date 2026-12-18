@@ -134,15 +134,13 @@ export function DrawingCanvas({
   return (
     <div
       ref={containerRef}
-      className="relative h-full w-full sheet overflow-hidden rounded-2xl border border-line-strong bg-paper-dim select-none [-webkit-touch-callout:none]"
-      style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+      className="canvas-dots relative h-full w-full sheet overflow-hidden rounded-2xl border border-line-strong bg-paper-dim select-none [-webkit-touch-callout:none]"
     >
       {backgroundImageUrl && (
         <div
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 origin-top-left"
           style={{
             transform: `translate(${view.offsetX}px, ${view.offsetY}px) rotate(${view.rotation ?? 0}rad) scale(${view.scale})`,
-            transformOrigin: '0 0',
           }}
         >
           <img
@@ -170,17 +168,10 @@ export function DrawingCanvas({
       {showCursorPreview && (
         <div
           ref={cursorRef}
-          className={`pointer-events-none absolute rounded-full border-[1.5px] ${
+          className={`pointer-events-none absolute -translate-1/2 rounded-full border-[1.5px] opacity-0 shadow-[0_0_0_1px_var(--sheet-background)] transition-[width,height] duration-[80ms] ease-[ease] motion-reduce:transition-none ${
             tool === 'eraser' ? 'border-danger bg-danger-soft/40' : 'border-ink'
           }`}
-          style={{
-            opacity: 0,
-            boxShadow: '0 0 0 1px var(--sheet-background)',
-            width: cursorDiameter,
-            height: cursorDiameter,
-            transform: 'translate(-50%, -50%)',
-            transition: 'width 80ms, height 80ms',
-          }}
+          style={{ width: cursorDiameter, height: cursorDiameter }}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../../../components/buttonStyles'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Ring } from '../../../../components/Ring'
@@ -9,7 +10,7 @@ import type { GoalSummary } from '../../utils/goalProgress'
 import type { BadgeState } from '../../utils/streakRewards'
 
 const ghostButton =
-  'mt-auto inline-flex min-h-10 items-center justify-center self-start btn-secondary px-4 text-sm text-ink '
+  `${buttonStyles.secondary} mt-auto inline-flex min-h-10 items-center justify-center self-start px-4 text-sm`
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (

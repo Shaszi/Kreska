@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../components/buttonStyles'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '../../components/ui'
 import { useAuth } from './authContext'
@@ -14,7 +15,7 @@ export function RequireAuth() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex min-h-12 items-center btn-primary px-[22px] "
+          className={`${buttonStyles.primary} inline-flex min-h-12 items-center px-[22px]`}
         >
           Odśwież stronę
         </button>

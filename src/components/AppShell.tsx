@@ -1,3 +1,4 @@
+import { buttonStyles } from './buttonStyles'
 import { useCallback, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/authContext'
@@ -62,7 +63,7 @@ export function AppShell() {
             onClick={() => setIsMenuOpen(true)}
             aria-expanded={isMenuOpen}
             aria-controls={DRAWER_ID}
-            className="flex min-h-10 items-center gap-2 btn-secondary px-3 text-sm text-ink xl:hidden"
+            className={`${buttonStyles.secondary} flex min-h-10 items-center gap-2 px-3 text-sm xl:hidden`}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <path d="M4 7h16M4 12h16M4 17h16" />

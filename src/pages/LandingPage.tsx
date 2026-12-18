@@ -1,3 +1,4 @@
+import { buttonStyles } from '../components/buttonStyles'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/BrandMark'
 import { ChartIcon, ImageIcon, PencilIcon } from '../components/icons'
@@ -25,8 +26,8 @@ const features = [
   },
 ]
 
-const primaryLink = 'btn-primary flex min-h-[52px] items-center px-7 text-[17px]'
-const secondaryLink = 'btn-secondary flex min-h-[52px] items-center px-7 text-[17px]'
+const primaryLink = `${buttonStyles.primary} flex min-h-[52px] items-center px-7 text-[17px]`
+const secondaryLink = `${buttonStyles.secondary} flex min-h-[52px] items-center px-7 text-[17px]`
 
 export function LandingPage() {
   const { user } = useAuth()
@@ -37,7 +38,7 @@ export function LandingPage() {
         <BrandMark />
         <nav className="flex items-center gap-2 text-[15px]">
           {user ? (
-            <Link to="/app" className="btn-primary flex min-h-11 items-center px-5">
+            <Link to="/app" className={`${buttonStyles.primary} flex min-h-11 items-center px-5`}>
               Otwórz aplikację
             </Link>
           ) : (
@@ -45,7 +46,7 @@ export function LandingPage() {
               <Link to="/login" className="flex min-h-11 items-center rounded-xl px-4 font-bold text-ink-soft hover:bg-surface-dim hover:text-ink">
                 Zaloguj się
               </Link>
-              <Link to="/signup" className="btn-primary flex min-h-11 items-center px-5">
+              <Link to="/signup" className={`${buttonStyles.primary} flex min-h-11 items-center px-5`}>
                 Załóż konto
               </Link>
             </>
@@ -80,7 +81,7 @@ export function LandingPage() {
 
           <div className="relative mx-auto w-full max-w-[520px]">
             <figure className="sheet overflow-hidden rounded-2xl border-2 border-ink bg-paper-dim">
-              <div className="p-6" style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}>
+              <div className="canvas-dots p-6">
                 <SketchIllustration className="w-full" />
               </div>
               <figcaption className="flex flex-wrap gap-x-5 gap-y-1 border-t-2 border-line px-5 py-3 text-sm font-bold text-ink-soft">

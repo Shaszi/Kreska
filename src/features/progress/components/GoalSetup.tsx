@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../../components/buttonStyles'
 import { useState, type FormEvent } from 'react'
 
 const PRESETS = [7, 14, 30, 60, 100]
@@ -83,12 +84,12 @@ export function GoalSetup({ initialDays = 30, onSave, onCancel, onClear }: GoalS
         <button
           type="submit"
           disabled={isSaving}
-          className="min-h-11 btn-primary px-4 text-[15px] disabled:opacity-60"
+          className={`${buttonStyles.primary} min-h-11 px-4 text-[15px] disabled:opacity-60`}
         >
           Ustaw cel: {days} dni
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="min-h-11 btn-secondary px-4 text-[15px] text-ink ">
+          <button type="button" onClick={onCancel} className={`${buttonStyles.secondary} min-h-11 px-4 text-[15px]`}>
             Anuluj
           </button>
         )}

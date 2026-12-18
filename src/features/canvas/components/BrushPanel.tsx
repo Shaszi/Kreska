@@ -27,8 +27,7 @@ export function BrushPanel({
           <span className="tabular-nums">Kontrast {contrast.toFixed(2).replace('.', ',')}:1</span>
         </div>
         <div
-          className="sheet overflow-hidden border border-line bg-paper-dim rounded-xl"
-          style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+          className="canvas-dots sheet overflow-hidden border border-line bg-paper-dim rounded-xl"
         >
           <svg viewBox="0 0 280 72" className="block h-auto w-full" aria-hidden>
             <path
@@ -65,8 +64,7 @@ export function BrushPanel({
           ))}
 
           <label
-            className="relative block aspect-square w-full overflow-hidden rounded-lg border border-ink/25"
-            style={{ background: 'conic-gradient(#d4402c,#e3b40f,#1c7044,#2f8fc9,#1f3fd0,#6a3fb5,#d4402c)' }}
+            className="color-wheel relative block aspect-square w-full overflow-hidden rounded-lg border border-ink/25"
             title="Własny kolor"
           >
             <span className="sr-only">Własny kolor</span>

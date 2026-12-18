@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../components/buttonStyles'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -100,7 +101,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
           <button
             type="button"
             onClick={handleGoogle}
-            className="mt-8 flex min-h-12 w-full items-center justify-center gap-2.5 btn-secondary px-4 text-[15px] text-ink "
+            className={`${buttonStyles.secondary} mt-8 flex min-h-12 w-full items-center justify-center gap-2.5 px-4 text-[15px]`}
           >
             <GoogleIcon />
             Kontynuuj z Google
@@ -155,7 +156,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-2 min-h-12 btn-primary px-4 text-[15px] disabled:opacity-60"
+              className={`${buttonStyles.primary} mt-2 min-h-12 px-4 text-[15px] disabled:opacity-60`}
             >
               {isSubmitting ? 'Chwila…' : isSignup ? 'Utwórz konto' : 'Zaloguj się'}
             </button>
@@ -174,8 +175,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         </div>
       </div>
 
-      <div className="hidden items-center justify-center sheet border-l border-line bg-paper-dim p-12 lg:flex"
-        style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+      <div className="canvas-dots hidden items-center justify-center sheet border-l border-line bg-paper-dim p-12 lg:flex"
       >
         <SketchIllustration className="w-full max-w-lg" />
       </div>

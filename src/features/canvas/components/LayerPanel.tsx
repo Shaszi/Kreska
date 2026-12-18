@@ -33,12 +33,6 @@ function LockIcon({ locked }: { locked: boolean }) {
   )
 }
 
-const CHECKER = {
-  backgroundColor: 'var(--sheet-background)',
-  backgroundImage: 'conic-gradient(var(--color-surface-dim) 25%, transparent 0 50%, var(--color-surface-dim) 0 75%, transparent 0)',
-  backgroundSize: '12px 12px',
-}
-
 function LayerRow({
   layer,
   isActive,
@@ -78,7 +72,7 @@ function LayerRow({
           className="flex min-w-0 flex-1 items-center gap-2.5 p-0.5 text-left"
           aria-pressed={isActive}
         >
-          <span className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden ${dimmed}`} style={CHECKER}>
+          <span className={`layer-checker grid size-11 shrink-0 place-items-center overflow-hidden ${dimmed}`}>
             {layer.strokes.length > 0 ? (
               <StrokeThumbnail strokes={layer.strokes} className="h-full w-full" />
             ) : null}
@@ -215,7 +209,7 @@ export function LayerPanel({
 
         <li className="border border-transparent bg-paper-dim rounded-xl p-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden " style={CHECKER}>
+            <span className="layer-checker grid size-11 shrink-0 place-items-center overflow-hidden">
               {guideStrokes.length > 0 ? <StrokeThumbnail strokes={guideStrokes} className="h-full w-full" /> : null}
             </span>
             <span className="min-w-0 flex-1">

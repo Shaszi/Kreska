@@ -28,7 +28,7 @@ export function Ring({
       }
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
-      <span className="col-start-1 row-start-1 rounded-full bg-surface" style={{ width: '72%', height: '72%' }} />
+      <span className="col-start-1 row-start-1 size-[72%] rounded-full bg-surface" />
       <b
         className="col-start-1 row-start-1 font-display font-bold leading-none"
         style={{ fontSize: Math.round(size * 0.283) }}

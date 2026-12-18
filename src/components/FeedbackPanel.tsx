@@ -52,8 +52,7 @@ function Check({
   detail: string
   index: number
 }) {
-  const background =
-    level === 'good' ? 'var(--color-success)' : level === 'warn' ? 'var(--color-warn)' : 'var(--color-danger)'
+  const background = level === 'good' ? 'bg-success' : level === 'warn' ? 'bg-warn' : 'bg-danger'
 
   return (
     <li
@@ -61,8 +60,7 @@ function Check({
       style={{ animationDelay: `${index * 70}ms` }}
     >
       <span
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[14px] font-extrabold text-on-accent"
-        style={{ background }}
+        className={`grid size-7 shrink-0 place-items-center rounded-full text-[14px] font-extrabold text-on-accent ${background}`}
         aria-hidden
       >
         {level === 'good' ? '✓' : '!'}
@@ -182,8 +180,7 @@ export function FeedbackPanel({
 
       {worstIssue && (
         <p
-          className="check-in m-0 rounded-xl bg-accent-soft px-3.5 py-3 text-[14.5px] text-ink-soft"
-          style={{ animationDelay: '320ms' }}
+          className="check-in m-0 rounded-xl bg-accent-soft px-3.5 py-3 text-[14.5px] text-ink-soft [animation-delay:320ms]"
         >
           <b className="text-accent">Spróbuj tak:</b> {worstIssue.sentence}
         </p>
@@ -224,8 +221,7 @@ function AiComment({
 
   return (
     <section
-      className="check-in m-0 flex flex-col gap-1.5 border border-accent/30 bg-accent-soft rounded-xl px-3.5 py-3"
-      style={{ animationDelay: '400ms' }}
+      className="check-in m-0 flex flex-col gap-1.5 border border-accent/30 bg-accent-soft rounded-xl px-3.5 py-3 [animation-delay:400ms]"
       aria-live="polite"
     >
       <h4 className="m-0 flex items-center gap-2 text-[12.5px] font-bold tracking-[0.08em] text-accent uppercase">

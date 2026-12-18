@@ -58,8 +58,7 @@ export function LibraryGrid({
             className="flex flex-col gap-3 border border-line bg-surface rounded-2xl p-3"
           >
             <div
-              className="sheet grid aspect-[4/3] place-items-center rounded-xl bg-paper-dim"
-              style={{ backgroundImage: 'var(--canvas-dots)', backgroundSize: '22px 22px' }}
+              className="canvas-dots sheet grid aspect-[4/3] place-items-center rounded-xl bg-paper-dim"
             >
               <StrokeThumbnail strokes={reference.strokes} className="h-[78%] w-[78%]" />
             </div>

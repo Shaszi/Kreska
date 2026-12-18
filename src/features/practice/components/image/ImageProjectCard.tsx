@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../../../components/buttonStyles'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../../../components/ui'
@@ -59,7 +60,7 @@ export function ImageProjectCard({
         <div className="mt-auto flex gap-2">
           <Link
             to={`/app/practice/image?session=${project.id}`}
-            className="inline-flex min-h-9 flex-1 items-center justify-center btn-primary px-3.5 text-sm "
+            className={`${buttonStyles.primary} inline-flex min-h-9 flex-1 items-center justify-center px-3.5 text-sm`}
           >
             {project.isDone ? 'Otwórz' : 'Wróć do projektu'}
           </Link>

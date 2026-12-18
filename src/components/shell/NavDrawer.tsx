@@ -1,3 +1,4 @@
+import { buttonStyles } from '../buttonStyles'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import type { Role } from '../../features/auth/rolesService'
@@ -70,7 +71,7 @@ export function NavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Zamknij menu"
-            className="grid h-11 w-11 shrink-0 place-items-center btn-secondary text-ink "
+            className={`${buttonStyles.secondary} grid h-11 w-11 shrink-0 place-items-center`}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <path d="M6 6l12 12M18 6L6 18" />
@@ -107,7 +108,7 @@ export function NavDrawer({
             onClose()
             onSignOut()
           }}
-          className="mt-auto flex min-h-12 items-center gap-3.5 btn-secondary px-4 text-[15px] text-ink "
+          className={`${buttonStyles.secondary} mt-auto flex min-h-12 items-center gap-3.5 px-4 text-[15px]`}
         >
           <LogOutIcon className="h-[22px] w-[22px]" />
           Wyloguj

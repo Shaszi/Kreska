@@ -1,3 +1,4 @@
+import { buttonStyles } from '../../../components/buttonStyles'
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { progressService, type PracticeAttempt, type PracticeSessionSummary } from '../services/progressService'
@@ -78,7 +79,7 @@ function SessionCard({
         <div className="border-t border-line px-3 py-2.5">
           <Link
             to={`/app/practice/image?session=${session.id}`}
-            className="inline-flex min-h-9 items-center btn-primary px-3.5 text-sm "
+            className={`${buttonStyles.primary} inline-flex min-h-9 items-center px-3.5 text-sm`}
           >
             Wróć do projektu
           </Link>

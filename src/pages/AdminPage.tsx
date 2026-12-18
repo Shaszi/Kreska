@@ -1,3 +1,4 @@
+import { buttonStyles } from '../components/buttonStyles'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Eyebrow, PageHeader, Panel, Segmented, Spinner } from '../components/ui'
@@ -78,7 +79,7 @@ export function AdminPage() {
       >
         <Link
           to="/app/moderation"
-          className="inline-flex min-h-10 items-center btn-secondary px-4 text-sm text-ink "
+          className={`${buttonStyles.secondary} inline-flex min-h-10 items-center px-4 text-sm`}
         >
           Kolejka moderacji
         </Link>

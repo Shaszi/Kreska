@@ -34,7 +34,7 @@ function ExpandIcon({ collapsed = false }: { collapsed?: boolean }) {
 
 function ArrowIcon({ redo = false }: { redo?: boolean }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={redo ? { transform: 'scaleX(-1)' } : undefined}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={redo ? '-scale-x-100' : undefined}>
       <path d="M9 14L4 9l5-5" />
       <path d="M4 9h10a6 6 0 010 12h-3" />
     </svg>
